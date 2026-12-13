@@ -13,6 +13,7 @@ import { CategoryIcon, Dot, ScoreRing } from '@/components/viz';
 import { catStyle, catText, toneColor } from '@/components/viz-style';
 import { startCollection } from '@/lib/actions/settings';
 import { workspaceContext } from '@/lib/context';
+import { checkResultForWorkspace } from '@/lib/hosted/data';
 import { remeasureHref, rightsFor } from '@/lib/hosted/server';
 import { logoMap } from '@/lib/logos';
 import { getI18n, getT } from '@/lib/i18n/server';
@@ -114,6 +115,8 @@ export default async function Uebersicht({ params, searchParams }: { params: Pro
   const score = toScore(m.visibility);
   const verdict = scoreVerdict(score, locale);
   const delta = pm && pm.visibility !== null ? score - toScore(pm.visibility) : null;
+  // erste Messung eines Kunden aus dem Schnell-Check: dessen Stichprobe neben den Berichtswert stellen
+  const checkBefore = delta === null && ctx.customer ? await checkResultForWorkspace(ws.id).catch(() => null) : null;
 
   // Rangliste aus Core (gleiche Logik wie Analyse und Lagebericht): getrackte Marken + wahrscheinliche Wettbewerber
   const ranking = topWithOwn(rankingFrom(recData).rows, 5);
@@ -175,7 +178,7 @@ export default async function Uebersicht({ params, searchParams }: { params: Pro
             </p>
             <p className="mt-2 text-lg">{placement}</p>
             <p className="mt-2 text-sm text-muted">
-              {delta === null ? t.firstMeasurement
+              {delta === null ? (checkBefore && m.n > checkBefore.responses ? <span data-testid="check-before">{t.checkBefore(checkBefore.mentioned, checkBefore.responses, m.n)}</span> : t.firstMeasurement)
                 : delta === 0 ? t.unchangedSince(f.date(previous!.finishedAt ?? previous!.createdAt, false))
                 : <span className={delta > 0 ? 'text-good' : 'text-bad'}>{delta > 0 ? '▲' : '▼'} {t.deltaSince(Math.abs(delta), f.date(previous!.finishedAt ?? previous!.createdAt, false))}</span>}
             </p>

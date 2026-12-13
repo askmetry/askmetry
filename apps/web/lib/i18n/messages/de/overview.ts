@@ -31,6 +31,9 @@ const overview = {
   placementAhead: (named: number, n: number, leader: string, leaderN: number) => `In ${named} von ${n} Antworten genannt – öfter als ${leader} (${leaderN}).`,
   placementAlone: (named: number, n: number) => `In ${named} von ${n} Antworten genannt.`,
   firstMeasurement: 'Erste Messung – ab der nächsten siehst du hier die Veränderung.',
+  // Kunde kommt aus dem Schnell-Check: erklären, warum der Berichtswert anders ist
+  checkBefore: (mentioned: number, responses: number, n: number) =>
+    `Im Schnell-Check: in ${mentioned} von ${responses} Antworten genannt. Der Bericht stützt sich auf ${n} Antworten, deshalb weicht der Wert ab – der Bericht ist der genauere.`,
   unchangedSince: (date: string) => `Unverändert seit der Messung am ${date}.`,
   deltaSince: (points: number, date: string) => `${points} ${points === 1 ? 'Punkt' : 'Punkte'} seit der Messung am ${date}`,
   keyInsight: 'Wichtigste Erkenntnis:',

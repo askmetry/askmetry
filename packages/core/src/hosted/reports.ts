@@ -226,11 +226,16 @@ async function launchReport(r: Report, actorId: string, auto: boolean): Promise<
   if (!scope) return { error: 'wrong_state' };
 
   let promptIds: string[];
+  let engines = scope.engines;
   if (r.kind === 'remeasure') {
     const [prev] = r.previousReportId ? await db.select({ collectionId: report.collectionId }).from(report).where(eq(report.id, r.previousReportId)) : [];
     const [pc] = prev?.collectionId ? await db.select({ plan: collection.plan }).from(collection).where(eq(collection.id, prev.collectionId)) : [];
-    promptIds = parseCollectionPlan(pc?.plan).promptIds ?? [];
+    const prevPlan = parseCollectionPlan(pc?.plan);
+    promptIds = prevPlan.promptIds ?? [];
     if (!promptIds.length) return { error: 'previous_missing' };
+    // gleiche KI-Suchen wie der Vorbericht (Vorher-nachher-Vergleich): Berichte von vor der Aufnahme von Perplexity
+    // werden ohne Perplexity nachgemessen
+    if (prevPlan.engines?.length) engines = prevPlan.engines;
   } else {
     promptIds = (await db.select({ id: prompt.id }).from(prompt).where(and(eq(prompt.workspaceId, r.workspaceId), eq(prompt.active, true)))
       .orderBy(asc(prompt.createdAt)).limit(scope.prompts)).map((p) => p.id);
@@ -238,7 +243,7 @@ async function launchReport(r: Report, actorId: string, auto: boolean): Promise<
     // Auto-Start nur mit genug Fragen; weniger darf der Kunde selbst per Knopf bestätigen
     if (auto && promptIds.length < Math.min(REPORT_MIN_PROMPTS, scope.prompts)) return { error: 'too_few_prompts' };
   }
-  const plan = { promptIds, engines: scope.engines, repetitions: scope.repetitions, batch: true, concurrency: REPORT_CONCURRENCY };
+  const plan = { promptIds, engines, repetitions: scope.repetitions, batch: true, concurrency: REPORT_CONCURRENCY };
   const budget = await canStartMeasurement('report', estimateMeasurementUsd({ ...plan, prompts: promptIds.length }), { quiet: auto });
   if (!budget.ok) return { error: 'budget' };
 
@@ -522,6 +527,22 @@ async function toView(r: Report): Promise<ReportView> {
     autoStarting: r.status === 'paid' && !r.error && !preparing && !!r.paidAt && Date.now() - r.paidAt.getTime() < AUTOSTART_GRACE_MS * 3,
     buyerEmailMasked: maskEmail(u?.email),
   };
+}
+
+/**
+ * Ergebnis des Schnell-Checks, aus dem dieser Arbeitsbereich entstanden ist (für den Hinweis in der Übersicht, warum
+ * der Berichtswert abweicht). null ohne Check oder bei simulierten Checks ohne Antworten.
+ */
+export async function checkResultForWorkspace(workspaceId: string): Promise<{ mentioned: number; responses: number } | null> {
+  const [row] = await db.select({ summary: checkRequest.summary }).from(report)
+    .innerJoin(checkRequest, eq(checkRequest.id, report.checkId))
+    .where(and(eq(report.workspaceId, workspaceId), isNotNull(checkRequest.summary))).orderBy(asc(report.createdAt)).limit(1);
+  const s = row?.summary as { responses?: number; responsesMentioned?: number; visibility?: number } | null | undefined;
+  const responses = Math.max(0, Math.floor(Number(s?.responses ?? 0)));
+  if (!responses) return null;
+  // ältere Checks kennen responsesMentioned nicht → wie der Teaser aus dem Anteil ableiten
+  const mentioned = Math.round(Number(s?.responsesMentioned ?? (s?.visibility ?? 0) * responses));
+  return { responses, mentioned: Math.min(responses, Math.max(0, Number.isFinite(mentioned) ? mentioned : 0)) };
 }
 
 /** Berichte eines Arbeitsbereichs, neueste zuerst (ohne abgebrochene Checkouts). Berechtigung prüft der Aufrufer. */

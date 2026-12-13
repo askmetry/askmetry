@@ -64,7 +64,7 @@ export function lockedCount(summary: Pick<CheckSummary, 'recommendationsTotal'>,
   return Math.max(0, (summary.recommendationsTotal ?? 0) - Math.max(0, freeShown));
 }
 
-export type AgentStepKey = 'read' | 'brand' | 'competitors' | 'questions' | 'chatgpt' | 'gemini' | 'google_aio' | 'google_ai_mode' | 'analyze' | 'measures';
+export type AgentStepKey = 'read' | 'brand' | 'competitors' | 'questions' | 'chatgpt' | 'gemini' | 'perplexity' | 'google_aio' | 'google_ai_mode' | 'analyze' | 'measures';
 export type AgentStepState = 'done' | 'current' | 'todo';
 export type AgentStepDetail =
   | { kind: 'brand'; name: string }
@@ -74,7 +74,7 @@ export type AgentStepDetail =
 export interface AgentStep { key: AgentStepKey; state: AgentStepState; detail: AgentStepDetail | null }
 
 /** Reihenfolge der KI-Suchen in der Checkliste (gemessen wird parallel) */
-export const AGENT_ENGINES = ['chatgpt', 'gemini', 'google_aio', 'google_ai_mode'] as const;
+export const AGENT_ENGINES = ['chatgpt', 'gemini', 'perplexity', 'google_aio', 'google_ai_mode'] as const;
 
 /**
  * Checkliste der Warteansicht – jeder Haken entspricht einem echten Zustand in der Datenbank:

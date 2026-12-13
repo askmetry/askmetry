@@ -42,7 +42,7 @@ Seiten, Threads und Domains aus den Belegen sind überall klickbar (neuer Tab). 
 | Empfehlungsrate | **Empfohlen** |
 | Share of Voice | **Anteil an allen Nennungen** (nur Details) |
 | Ø Position | **Platz in der Antwort**, ausgeblendet bei weniger als 5 Nennungen |
-| Engine | **KI-Suche** (ChatGPT, Gemini, Claude, Google-Übersicht = AI Overviews, Google KI-Modus = AI Mode) |
+| Engine | **KI-Suche** (ChatGPT, Gemini, Claude, Perplexity, Google-Übersicht = AI Overviews, Google KI-Modus = AI Mode) |
 | Prompt | **Frage** |
 | Lücken | Filter **„Fragen ohne dich“** |
 | cited / searched | **zitiert** / **gelesen** („Die KI hat die Seite geöffnet, nennt sie aber nicht als Quelle.“) |
@@ -76,7 +76,7 @@ Navigation: **Übersicht · Maßnahmen · Fragen** und ⚙ Einstellungen. Analys
    - Ein Satz Einordnung, z. B. „In 2 von 50 Antworten genannt – SumUp in 41.“
    - Darunter die Veränderung zur Vormessung.
 3. **Wichtigste Erkenntnis** (eine Zeile), z. B. „KIs nutzen paylindo.de in 34 % der Antworten als Quelle – nennen Paylindo aber fast nie.“
-4. **KI-Suchen:** 5 Engine-Chips mit Füllpunkt (○ nie, ◐ teils, ● oft) und Prozentwert.
+4. **KI-Suchen:** ein Engine-Chip je KI-Suche (bis zu 6) mit Füllpunkt (○ nie, ◐ teils, ● oft) und Prozentwert.
 5. **„Wer in der KI-Suche vorne liegt“:** Balken-Ranking, eigene Marke hervorgehoben, Top 5 plus „Du“.
 6. **„Das bringt dich nach vorn“:** 3 Karten, möglichst aus verschiedenen Kategorien. Darunter eine Zeile „Nach Art: Eigene Inhalte 6 · Auf anderen Seiten 5 · …“ mit Links.
 7. **„Tiefer einsteigen“:** drei kleine Link-Kacheln: Ergebnisse je KI-Suche (Analyse), Quellen, Fragen ohne dich.

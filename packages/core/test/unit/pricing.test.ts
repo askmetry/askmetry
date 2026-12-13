@@ -46,8 +46,12 @@ describe('pricing', () => {
     expect(c).toBeCloseTo(0.75 + 3.75, 6);
   });
   it('Perplexity: gemeldete Kosten bevorzugt', () => {
-    expect(costFromUsage({ engine: 'perplexity', model: 'sonar', usage: { cost: { total_cost: 0.0071 }, prompt_tokens: 999 } })).toBe(0.0071);
-    expect(costFromUsage({ engine: 'perplexity', model: 'sonar', usage: { prompt_tokens: 1_000_000, completion_tokens: 0 } })).toBeCloseTo(0.255, 6);
+    expect(costFromUsage({ engine: 'perplexity', model: 'perplexity/sonar', usage: { cost: { total_cost: 0.0071 }, input_tokens: 999 } })).toBe(0.0071);
+    expect(costFromUsage({ engine: 'perplexity', model: 'perplexity/sonar', usage: { input_tokens: 1_000_000, output_tokens: 0 } })).toBeCloseTo(0.2525, 6);
+    // Cache-Lesen günstiger, Suchaufrufe aus tool_calls_details
+    expect(costFromUsage({ engine: 'perplexity', model: 'perplexity/sonar', usage: {
+      input_tokens: 1_000_000, output_tokens: 0, input_tokens_details: { cached_tokens: 400_000 }, tool_calls_details: { search_web: { invocation: 2 } },
+    } })).toBeCloseTo(0.6 * 0.25 + 0.4 * 0.0625 + 0.005, 6);
   });
   it('DataForSEO: Task-Kosten', () => {
     expect(costFromUsage({ engine: 'google_aio', taskCost: 0.004 })).toBe(0.004);

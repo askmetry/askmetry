@@ -3,14 +3,16 @@ import type { Messages } from '@/lib/i18n/messages';
 
 type M = Messages['marketing'];
 
-// Beispielwerte (passen zusammen: 24 von 200 Antworten = 12; Ø der fünf KI-Suchen = 12)
+// Beispielwerte (passen zusammen: 6 KI-Suchen × 40 Antworten = 240; genannt in 4 + 2 + 6 + 4 + 8 + 4 = 28 → 12;
+// Ø der sechs KI-Suchen = 12; Anbieter A: 149 von 240 = 62)
 const SCORE = 12;
 const ENGINES = [
-  { key: 'chatgpt', v: 0.08 },
-  { key: 'claude', v: 0.04 },
+  { key: 'chatgpt', v: 0.1 },
+  { key: 'claude', v: 0.05 },
   { key: 'gemini', v: 0.15 },
-  { key: 'google_aio', v: 0.18 },
-  { key: 'google_ai_mode', v: 0.15 },
+  { key: 'perplexity', v: 0.1 },
+  { key: 'google_aio', v: 0.2 },
+  { key: 'google_ai_mode', v: 0.1 },
 ] as const;
 const RANKING = [
   { who: 'A', v: 62 },

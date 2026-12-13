@@ -1,5 +1,5 @@
 <!--
-ENTWURF – Stand 05.11.2026, Anlage zu den AGB (Fassung 2026-11-05). Nicht rechtsverbindlich geprüft; Freigabe durch Gründer/Anwalt erforderlich.
+ENTWURF – Stand 05.11.2026, Anlage zu den AGB (Fassung 2026-12-13). Nicht rechtsverbindlich geprüft; Freigabe durch Gründer/Anwalt erforderlich.
 
 Prüf- bzw. Umsetzungspunkte:
 1. TOMs (Anlage 1) beschreiben den Soll-Zustand laut Vorgabe. Vor Livegang tatsächlich prüfen/umsetzen:

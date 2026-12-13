@@ -46,10 +46,10 @@ const marketing: typeof de = {
   preview: {
     badge: 'Example · fictional brand',
     brand: 'Nordwerk',
-    measured: 'Baseline report · 200 answers',
+    measured: 'Baseline report · 240 answers',
     score: 'AI visibility',
     verdict: 'Rarely visible',
-    sentence: 'Mentioned in 24 of 200 answers – Provider A in 124.',
+    sentence: 'Mentioned in 28 of 240 answers – Provider A in 149.',
     engines: 'By AI engine',
     ranking: 'Who leads in AI search',
     you: 'You',
@@ -57,7 +57,7 @@ const marketing: typeof de = {
     found: '9 actions found',
     topLabel: 'Most important first',
     insight: 'Create a listing on comparison-site-example.com – the AIs cite it in 24% of answers, and Nordwerk is not listed there.',
-    engineNames: { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', google_aio: 'AI Overviews', google_ai_mode: 'AI Mode' },
+    engineNames: { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', perplexity: 'Perplexity', google_aio: 'AI Overviews', google_ai_mode: 'AI Mode' },
   },
   measure: {
     title: "Not just measuring: you get actions you can carry out",
@@ -97,7 +97,7 @@ const marketing: typeof de = {
     steps: [
       {
         title: 'Enter your URL – the agent checks',
-        text: 'An agent reads your website, identifies your offering and competitors, drafts typical customer questions and asks ChatGPT, Gemini and Google (AI Overviews, AI Mode). You see live which item on its checklist it is working on.',
+        text: 'An agent reads your website, identifies your offering and competitors, drafts typical customer questions and asks ChatGPT, Gemini, Perplexity and Google (AI Overviews, AI Mode). You see live which item on its checklist it is working on.',
       },
       {
         title: 'See the result right away',
@@ -157,7 +157,7 @@ const marketing: typeof de = {
       name: 'Baseline report',
       for: 'The smaller entry point: where do you stand, and which actions help most?',
       features: [
-        '20 customer questions, each 2× in 5 AI engines (200 answers)',
+        '20 customer questions, each 2× in 6 AI engines (240 answers)',
         'Comparison with up to 3 competitors',
         'All actions with steps and ready-made prompts',
         'The most important sources the AIs use',
@@ -169,7 +169,7 @@ const marketing: typeof de = {
       for: 'Your complete roadmap: every action grouped by topic, plus a 30-day plan with the most important steps.',
       highlight: '30-day plan: what to do in which week',
       features: [
-        '60 customer questions grouped by topic, each 2× in 5 AI engines (600 answers)',
+        '60 customer questions grouped by topic, each 2× in 6 AI engines (720 answers)',
         'Comparison with up to 5 competitors',
         'Sources per topic: where you should be present',
         'All actions with steps and ready-made prompts',
@@ -200,7 +200,7 @@ const marketing: typeof de = {
     points: [
       {
         title: 'Real answers with live web search',
-        text: 'We ask ChatGPT, Claude and Gemini through their official APIs with web search turned on. For Google AI Overviews and AI Mode, we evaluate the actual Google results page.',
+        text: 'We ask ChatGPT, Claude, Gemini and Perplexity through their official APIs with web search turned on. For Google AI Overviews and AI Mode, we evaluate the actual Google results page.',
       },
       {
         title: 'Asked repeatedly, variance shown',
@@ -215,7 +215,7 @@ const marketing: typeof de = {
         text: 'Nobody can guarantee mentions in AI answers. We only recommend actions a small team can carry out and that are backed by your measurement and current studies.',
       },
     ],
-    notYet: 'Not included yet: Perplexity and Microsoft Copilot.',
+    notYet: 'Not included yet: Microsoft Copilot.',
   },
   trust: {
     title: 'Hosted in Germany · open source',
@@ -243,7 +243,7 @@ const marketing: typeof de = {
       },
       {
         q: 'Which AIs are measured?',
-        a: `In the report: ChatGPT, Claude, Gemini, Google AI Overviews and Google AI Mode. The free check asks Gemini and both Google variants ${CHECK_Q} questions and ChatGPT the first ${CHECK_Q_CHATGPT}, once each. Perplexity and Microsoft Copilot are not included yet.`,
+        a: `In the report: ChatGPT, Claude, Gemini, Perplexity, Google AI Overviews and Google AI Mode. The free check asks Gemini, Perplexity and both Google variants ${CHECK_Q} questions and ChatGPT the first ${CHECK_Q_CHATGPT}, once each. Microsoft Copilot is not included yet.`,
       },
       {
         q: 'Is there a guarantee that I will be mentioned afterwards?',

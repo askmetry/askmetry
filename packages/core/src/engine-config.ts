@@ -23,7 +23,14 @@ export const engineDefaults = {
     // Manuelle Messungen („Jetzt messen“) bleiben immer synchron. false = auch geplante Messungen synchron.
     batch: true,
   },
-  perplexity: { model: 'sonar', searchContextSize: 'low' },
+  // Agent API mit Perplexitys eigenem Modell und Websuche (engines/perplexity.ts). Live gemessen 13.12.2026:
+  // sucht von selbst (1 Suchaufruf, 3 Suchanfragen, 15 Treffer), ~0,006 $ je Anfrage, 5 s.
+  // Ohne Anweisung nennt die API keine Belege (keine Annotationen, keine Marken) – perplexity.ai belegt immer
+  // mit [1][2]. Mit der Anweisung kommen die Marken, daraus werden die zitierten Quellen.
+  perplexity: {
+    model: 'perplexity/sonar',
+    instructions: 'Belege deine Aussagen im Text mit Quellen in der Form [1][2]; die Nummer ist die id des Suchergebnisses.',
+  },
   // DataForSEO Live: AI Overviews ~0,004 $ (inkl. Nachladen), AI Mode ~0,004 $
   google_aio: {},
   google_ai_mode: {},
@@ -62,7 +69,9 @@ export const prices: Record<string, PriceRow> = {
   'claude-opus-5-5': { input: 4, output: 20, perSearch: 0.01, cachedInput: 0.2 },
   'claude-sonnet-5-5': { input: 2, output: 10, perSearch: 0.01, cachedInput: 0.2 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5, perSearch: 0.01, cachedInput: 0.01 },
-  sonar: { input: 0.25, output: 2.5, perSearch: 0.005 },
+  // Agent API (docs.perplexity.ai, Stand 13.12.2026): web_search 2,50 $/1.000 Aufrufe ('fast': 1 $/1.000).
+  // Die API meldet die Kosten selbst (usage.cost.total_cost); diese Zeile ist nur der Rückfall.
+  'perplexity/sonar': { input: 0.25, output: 2.5, perSearch: 0.0025, cachedInput: 0.0625 },
 };
 
 // Schätzwerte pro Anfrage für die Budgetprüfung vor einem Run (aus dem Experiment)

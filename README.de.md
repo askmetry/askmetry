@@ -1,6 +1,6 @@
 # Askmetry
 
-Open-Source-Werkzeug, das misst, wie sichtbar Marken in KI-Suchmaschinen sind – ChatGPT, Gemini, Claude, Google AI Overviews und Google AI Mode (Perplexity optional) –, welche Quellen diese KIs nutzen und wo die eigene Marke fehlt. Daraus leitet es konkrete Maßnahmen ab.
+Open-Source-Werkzeug, das misst, wie sichtbar Marken in KI-Suchmaschinen sind – ChatGPT, Gemini, Claude, Perplexity, Google AI Overviews und Google AI Mode –, welche Quellen diese KIs nutzen und wo die eigene Marke fehlt. Daraus leitet es konkrete Maßnahmen ab.
 
 Selbst gehostet, mandantenfähig, AGPL-3.0. Eigene API-Schlüssel, Abrechnung direkt bei den Anbietern.
 

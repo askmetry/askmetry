@@ -12,7 +12,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { deleteUserData } from '../../src/hosted/account.ts';
 import { checksWaiting, getCheckView, hasVisibleProgress, markCheckProgressSeen, processCheckReminders, processChecks, QUEUED_STALE_MS, startCheck, submitCheckEmail, trackCheckoutOpened, verifyCheckEmail } from '../../src/hosted/checks.ts';
 import { editCheckQuestions, editCheckTopics } from '../../src/hosted/check-edit.ts';
-import { CHECK_CONSENT_VERSION, CHECK_SCOPE } from '../../src/hosted/config.ts';
+import { CHECK_CONSENT_VERSION, CHECK_SCOPE, REPORT_SCOPE } from '../../src/hosted/config.ts';
 import { canStartMeasurement, checkReservedUsd, checkSpendToday, DISCOVERY_ESTIMATE_USD, globalSpendToday } from '../../src/hosted/limits.ts';
 import { decodeOptOutParam, isOptedOut, optOut, verifyOptOut } from '../../src/hosted/optout.ts';
 import { attachCheckoutSession, AUTOSTART_SINCE, autoStartReport, getReport, getReportPdf, markReportCanceled, markReportPaid, markReportRefunded, prepareReport, processReports, reportsForWorkspace, startReport } from '../../src/hosted/reports.ts';
@@ -167,7 +167,7 @@ describe('Schnell-Check', () => {
     const v = (await getCheckView(token))!;
     expect(v.progress).toMatchObject({ stage: null, brandName: `${P[0].toUpperCase()}${P.slice(1)}-paylindo`, competitors: 5, prompts: CHECK_SCOPE.measured, analyzing: false, recommending: false });
     expect(v.progress.engines).toEqual([
-      { engine: 'gemini', done: 0, total: 8 }, { engine: 'google_aio', done: 0, total: 8 },
+      { engine: 'gemini', done: 0, total: 8 }, { engine: 'perplexity', done: 0, total: 8 }, { engine: 'google_aio', done: 0, total: 8 },
       { engine: 'google_ai_mode', done: 0, total: 8 }, { engine: 'chatgpt', done: 0, total: 4 },
     ]);
     expect(v.summary).toBeNull();
@@ -214,7 +214,7 @@ describe('Schnell-Check', () => {
     const [col] = await db.select().from(collection).where(eq(collection.id, c.collectionId!));
     const plan = parseCollectionPlan(col.plan);
     expect(plan).toMatchObject({
-      engines: ['gemini', 'google_aio', 'google_ai_mode', 'chatgpt'], repetitions: 1, engineMaxPrompts: { chatgpt: 4 },
+      engines: ['gemini', 'perplexity', 'google_aio', 'google_ai_mode', 'chatgpt'], repetitions: 1, engineMaxPrompts: { chatgpt: 4 },
       concurrency: CHECK_SCOPE.concurrency,
     });
     expect(plan.promptIds).toHaveLength(8);
@@ -222,7 +222,7 @@ describe('Schnell-Check', () => {
     const mid = (await getCheckView(token))!;
     expect(mid.progress.engines.every((e) => e.done === e.total)).toBe(true);
     // live: neueste Antworten mit KI, Frage und genannten Marken (eigene markiert), kein Antworttext
-    expect(mid.live!.answersTotal).toBe(28);
+    expect(mid.live!.answersTotal).toBe(36); // 4 KIs × 8 Fragen + ChatGPT × 4
     expect(mid.live!.answers).toHaveLength(6);
     for (const a of mid.live!.answers) {
       expect(mid.live!.questions).toContain(a.question);
@@ -404,8 +404,8 @@ describe('Schnell-Check', () => {
       const ps = await db.select({ id: prompt.id }).from(prompt).where(eq(prompt.workspaceId, wsId)).limit(CHECK_SCOPE.measured);
       colId = (await createCollection(wsId, 'manual', { promptIds: ps.map((p) => p.id), engines: CHECK_SCOPE.engines, repetitions: 1, engineMaxPrompts: CHECK_SCOPE.engineMaxPrompts })).id;
       const withRuns = await checkReservedUsd();
-      // 8 × (Gemini 0,024 + 2 × Google 0,004) + 4 × ChatGPT 0,08 = 0,576 $
-      expect(withRuns - base).toBeCloseTo(0.576, 6);
+      // 8 × (Gemini 0,024 + Perplexity 0,008 + 2 × Google 0,004) + 4 × ChatGPT 0,08 = 0,64 $
+      expect(withRuns - base).toBeCloseTo(0.64, 6);
       const spend = await checkSpendToday();
       process.env.ASKMETRY_CHECK_DAILY_BUDGET_USD = String(spend + 0.3);
       // ohne Reserve wäre Platz (spend < Budget), mit Reserve nicht
@@ -457,7 +457,8 @@ describe('Berichte', () => {
     expect(await db.$count(recommendation, eq(recommendation.workspaceId, wsId))).toBe(0);
     const [ws] = await db.select().from(workspace).where(eq(workspace.id, wsId));
     expect(ws).toMatchObject({ hostedKind: 'customer', repetitions: 2, scheduleEnabled: false, monthlyBudgetUsd: '40.00' });
-    expect(ws.engines).toHaveLength(5);
+    expect(ws.engines).toEqual(REPORT_SCOPE.compact.engines);
+    expect(ws.engines).toHaveLength(6);
     expect(await db.select({ role: workspaceMember.role }).from(workspaceMember).where(and(eq(workspaceMember.workspaceId, wsId), eq(workspaceMember.userId, buyer)))).toEqual([{ role: 'owner' }]);
     expect(await db.$count(brand, and(eq(brand.workspaceId, wsId), eq(brand.isOwn, false)))).toBe(3);
 
@@ -506,7 +507,7 @@ describe('Berichte', () => {
     await db.update(report).set({ status: 'refunded' }).where(eq(report.id, r.reportId));
   });
 
-  it('Auto-Start: Plan mit 20 Fragen × 2 × 5 KIs, Fortschritt je KI; Startknopf danach weder fremd noch doppelt', async () => {
+  it('Auto-Start: Plan mit 20 Fragen × 2 × 6 KIs, Fortschritt je KI; Startknopf danach weder fremd noch doppelt', async () => {
     expect(await startReport(reportId, stranger)).toEqual({ error: 'forbidden' });
     await db.insert(workspaceMember).values({ workspaceId: wsId, userId: other, role: 'viewer' });
     expect(await startReport(reportId, other)).toEqual({ error: 'forbidden' });
@@ -514,12 +515,12 @@ describe('Berichte', () => {
     const v = (await getReport(reportId))!;
     expect(v.status).toBe('measuring');
     expect(v.buyerEmailMasked).toBe(`b***@${P}-kunde.de`);
-    expect(v.progress!.total).toBe(20 * 2 * 5);
+    expect(v.progress!.total).toBe(20 * 2 * 6);
     expect(v.progress).toMatchObject({ done: 0, phase: 'queued', etaMinutes: null, onlyBatchLeft: false });
-    expect(v.progress!.engines.map((e) => e.engine)).toEqual(['chatgpt', 'claude', 'gemini', 'google_aio', 'google_ai_mode']);
+    expect(v.progress!.engines.map((e) => e.engine)).toEqual(['chatgpt', 'claude', 'gemini', 'perplexity', 'google_aio', 'google_ai_mode']);
     expect(v.progress!.engines.every((e) => e.total === 40 && e.answered === 0 && !e.batch)).toBe(true); // Mock: Claude ohne Batch
     const [col] = await db.select().from(collection).where(eq(collection.id, v.collectionId!));
-    expect(parseCollectionPlan(col.plan)).toMatchObject({ repetitions: 2, batch: true });
+    expect(parseCollectionPlan(col.plan)).toMatchObject({ repetitions: 2, batch: true, engines: REPORT_SCOPE.compact.engines });
     expect(parseCollectionPlan(col.plan).promptIds).toHaveLength(20);
   });
 
@@ -542,7 +543,12 @@ describe('Berichte', () => {
     expect(ev.props).toMatchObject({ tier: 'compact', paidToReadyMin: expect.any(Number), startedToReadyMin: expect.any(Number) });
   });
 
-  it('Nachmessung: exakt die Prompt-IDs des Vorberichts, neue Fragen bleiben außen vor', async () => {
+  it('Nachmessung: exakt die Prompt-IDs und KI-Suchen des Vorberichts, neue Fragen bleiben außen vor', async () => {
+    // Vorbericht wie vor der Aufnahme von Perplexity: die Nachmessung übernimmt dessen KI-Suchen (vergleichbar)
+    const before = (await getReport(reportId))!;
+    const [pc] = await db.select().from(collection).where(eq(collection.id, before.collectionId!));
+    const oldEngines = ['chatgpt', 'claude', 'gemini', 'google_aio', 'google_ai_mode'];
+    await db.update(collection).set({ plan: { ...(pc.plan as object), engines: oldEngines } }).where(eq(collection.id, pc.id));
     const r = await prepareReport({ ...base, userId: buyer, tier: 'compact', kind: 'remeasure', workspaceId: wsId, amountCents: 3900 });
     const [rr] = await db.select().from(report).where(eq(report.id, r.reportId));
     expect(rr.previousReportId).toBe(reportId);
@@ -557,6 +563,7 @@ describe('Berichte', () => {
     const [a] = await db.select().from(collection).where(eq(collection.id, prev.collectionId!));
     const [b] = await db.select().from(collection).where(eq(collection.id, now.collectionId!));
     expect(parseCollectionPlan(b.plan).promptIds).toEqual(parseCollectionPlan(a.plan).promptIds);
+    expect(parseCollectionPlan(b.plan).engines).toEqual(oldEngines);
     await processCollection(b.id, { retryDelayMs: 1 });
     await db.update(collection).set({ finishedAt: new Date(Date.now() - 5 * 60_000) }).where(eq(collection.id, b.id));
     await processReports({ renderPdf: fakePdf });
@@ -743,8 +750,8 @@ describe('Auto-Start nach der Zahlung: Randfälle', () => {
     const runs = await db.select().from(run).where(eq(run.collectionId, colId));
     const ids = (engine: string) => runs.filter((r) => r.engine === engine).map((r) => r.id);
     const now = new Date();
-    // ChatGPT fertig (1 ohne Antwort), Gemini halb, Claude wartet im Batch, Google-KIs fertig
-    await db.update(run).set({ status: 'done', finishedAt: now }).where(inArray(run.id, [...ids('chatgpt').slice(1), ...ids('google_aio'), ...ids('google_ai_mode'), ...ids('gemini').slice(0, 6)]));
+    // ChatGPT fertig (1 ohne Antwort), Gemini halb, Claude wartet im Batch, Perplexity und Google-KIs fertig
+    await db.update(run).set({ status: 'done', finishedAt: now }).where(inArray(run.id, [...ids('chatgpt').slice(1), ...ids('perplexity'), ...ids('google_aio'), ...ids('google_ai_mode'), ...ids('gemini').slice(0, 6)]));
     await db.update(run).set({ status: 'failed', finishedAt: now, error: 'DataForSEO 500' }).where(inArray(run.id, ids('chatgpt').slice(0, 1)));
     await db.update(run).set({ status: 'running', batchId: 'msgbatch_test', batchSubmittedAt: now, startedAt: now }).where(inArray(run.id, ids('claude')));
     let p = (await getReport(id))!.progress!;

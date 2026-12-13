@@ -1,5 +1,5 @@
 <!--
-ENTWURF / DRAFT – Stand 05.11.2026. Gekürzte englische Fassung von datenschutz.de.md; Freigabe durch Gründer/Anwalt erforderlich.
+ENTWURF / DRAFT – Stand 13.12.2026. Gekürzte englische Fassung von datenschutz.de.md; Freigabe durch Gründer/Anwalt erforderlich.
 Alle Prüf- und Umsetzungspunkte (Löschfristen technisch umsetzen, Turnstile/§ 25 TDDDG, Stripe-Rolle, KI-Anbieter-Entitäten und DPAs,
 DataForSEO-Verarbeitungsorte, § 7 Abs. 3 UWG-Hinweis im Checkout, Brevo-Tracking aus) siehe datenschutz.de.md.
 Inhaltlich bei Änderungen beide Fassungen synchron halten.
@@ -7,7 +7,7 @@ Inhaltlich bei Änderungen beide Fassungen synchron halten.
 
 # Privacy Policy
 
-Last updated: 5 November 2026
+Last updated: 13 December 2026
 
 *This is a shortened translation for convenience. The German version is legally binding.*
 
@@ -49,7 +49,7 @@ Only emails related to your check or purchase (confirmation, results ready, acco
 
 ## 8. AI services
 
-We send questions, brand/competitor names, domains and content of the checked public website – **not** your name, email or payment data – to: OpenAI Ireland Ltd (ChatGPT API with web search), Anthropic Ireland, Limited (Claude API with web search; also used for evaluation), Google (Gemini API with Google Search) and DataForSEO OÜ, Estonia (Google results pages incl. AI Overviews and AI Mode). They act as our processors and, under their terms, do not use the data to train models; they may retain requests for a limited time for abuse monitoring. Processing also takes place in the USA (Data Privacy Framework where certified, otherwise SCCs, Art. 46(2)(c) GDPR). Legal basis: Art. 6(1)(b) GDPR, for third-party data on public pages Art. 6(1)(f) GDPR. Full list: [Sub-processors](/unterauftragnehmer).
+We send questions, brand/competitor names, domains and content of the checked public website – **not** your name, email or payment data – to: OpenAI Ireland Ltd (ChatGPT API with web search), Anthropic Ireland, Limited (Claude API with web search; also used for evaluation), Google (Gemini API with Google Search), Perplexity AI, Inc., San Francisco, USA (Perplexity API with web search) and DataForSEO OÜ, Estonia (Google results pages incl. AI Overviews and AI Mode). They act as our processors and, under their terms, do not use the data to train models; they may retain requests for a limited time for abuse monitoring. Processing also takes place in the USA (Data Privacy Framework where certified, otherwise SCCs, Art. 46(2)(c) GDPR). Legal basis: Art. 6(1)(b) GDPR, for third-party data on public pages Art. 6(1)(f) GDPR. Full list: [Sub-processors](/unterauftragnehmer).
 
 ## 9. Hosting
 

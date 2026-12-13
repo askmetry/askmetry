@@ -44,7 +44,7 @@ writeFileSync(path.resolve(here, '../.dev-credentials'),
 const oldWs = await db.select({ id: S.workspace.id }).from(S.workspace).where(inArray(S.workspace.slug, ['demo', 'andere']));
 if (oldWs.length) await db.delete(S.workspace).where(inArray(S.workspace.id, oldWs.map((w) => w.id)));
 
-const engines = ['chatgpt', 'gemini', 'claude', 'google_aio', 'google_ai_mode'];
+const engines = ['chatgpt', 'gemini', 'claude', 'perplexity', 'google_aio', 'google_ai_mode'];
 const [ws] = await db.insert(S.workspace).values({ name: 'Demo – Kartenzahlung', slug: 'demo', engines, repetitions: 2, monthlyBudgetUsd: '50' }).returning();
 await db.insert(S.workspaceMember).values({ workspaceId: ws!.id, userId: demoId, role: 'owner' });
 const [ws2] = await db.insert(S.workspace).values({ name: 'Andere Firma', slug: 'andere', engines: ['chatgpt'] }).returning();
@@ -79,7 +79,7 @@ const prompts = await db.insert(S.prompt).values(promptDefs.map((p) => ({ worksp
 // Ein inaktiver Prompt zum Testen der Einstellungen
 await db.insert(S.prompt).values({ workspaceId: ws!.id, topicId: T.geraet.id, text: 'Bestes Kassensystem mit Kartenterminal für Food-Trucks', active: false });
 
-const engineBias: Record<string, number> = { chatgpt: 0.5, gemini: 0.9, claude: 0.6, google_aio: 1.4, google_ai_mode: 0.8 };
+const engineBias: Record<string, number> = { chatgpt: 0.5, gemini: 0.9, claude: 0.6, perplexity: 0.7, google_aio: 1.4, google_ai_mode: 0.8 };
 const blurbs: Record<string, string[]> = {
   SumUp: ['keine Grundgebühr, 1,39 % pro Transaktion', 'sehr einfache Einrichtung per App'],
   Zettle: ['gute Kassen-App, gehört zu PayPal', 'faire Gebühren für kleine Umsätze'],
@@ -109,11 +109,11 @@ async function makeCollection(daysAgo: number, shift: number) {
     const def = promptDefs[pi]!;
     for (const engine of engines) {
       for (let rep = 1; rep <= 2; rep++) {
-        const cost = engine.startsWith('google') ? 0.004 + rnd() * 0.004 : 0.03 + rnd() * 0.2;
+        const cost = engine.startsWith('google') ? 0.004 + rnd() * 0.004 : engine === 'perplexity' ? 0.005 + rnd() * 0.003 : 0.03 + rnd() * 0.2;
         total += cost;
         const [r] = await db.insert(S.run).values({
           collectionId: col!.id, workspaceId: ws!.id, promptId: p.id, engine, repetition: rep, status: 'done', attempts: 1,
-          costUsd: cost.toFixed(4), model: { chatgpt: 'gpt-5.5', gemini: 'gemini-3.5-flash', claude: 'claude-opus-5-5', google_aio: 'serp', google_ai_mode: 'serp' }[engine],
+          costUsd: cost.toFixed(4), model: { chatgpt: 'gpt-5.5', gemini: 'gemini-3.5-flash', claude: 'claude-opus-5-5', perplexity: 'perplexity/sonar', google_aio: 'serp', google_ai_mode: 'serp' }[engine],
           startedAt: created, finishedAt: created,
         }).returning();
         // Google zeigt nicht immer eine AI Overview

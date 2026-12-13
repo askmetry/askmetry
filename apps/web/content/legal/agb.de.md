@@ -1,5 +1,5 @@
 <!--
-ENTWURF – AGB-Fassung 2026-11-05 (entspricht TERMS_VERSION in packages/core/src/hosted/config.ts; bei jeder inhaltlichen Änderung
+ENTWURF – AGB-Fassung 2026-12-13 (entspricht TERMS_VERSION in packages/core/src/hosted/config.ts; bei jeder inhaltlichen Änderung
 der AGB dort hochzählen). Nicht rechtsverbindlich geprüft; Freigabe durch Gründer/Anwalt erforderlich.
 
 Entscheidungs-/Prüfpunkte:
@@ -11,7 +11,7 @@ Entscheidungs-/Prüfpunkte:
 4. Haftung (§ 11): bewusst OHNE festen Höchstbetrag bei Kardinalpflichten (Summenbegrenzungen auf den Auftragswert werden von Gerichten oft als
    unangemessen angesehen, § 307 BGB). Optional: Höchstbetrag z. B. 10.000 € je Schadensfall – nur nach anwaltlicher Prüfung.
 5. Gewährleistungsfrist 12 Monate (§ 9 Abs. 3) – in B2B zulässig, außer bei Vorsatz/Arglist/Schäden an Leben, Körper, Gesundheit.
-6. Ausfall einzelner KI-Dienste (§ 5 Abs. 4): Regel „höchstens eine von fünf KIs fehlt = vertragsgemäß“ ist ein Vorschlag.
+6. Ausfall einzelner KI-Dienste (§ 5 Abs. 4): Regel „höchstens eine von sechs KIs fehlt = vertragsgemäß“ ist ein Vorschlag.
 7. Umsatzsteuer/Reverse Charge (§ 7 Abs. 2): hängt von Stripe-Tax-Konfiguration ab; Kunden außerhalb DE: mit Steuerberater klären.
 8. Rechte an Bericht (§ 10): Kunde darf Bericht auch an eigene Kunden weitergeben (Agenturfall) – gewollt? Zitate aus KI-Antworten/Drittquellen
    im Bericht: Rechte Dritter bleiben unberührt; Umfang der Zitate kurz halten (Zitatrecht § 51 UrhG).
@@ -27,7 +27,7 @@ Entscheidungs-/Prüfpunkte:
 
 # Allgemeine Geschäftsbedingungen (AGB)
 
-Stand: 5. November 2026 · Fassung 2026-11-05
+Stand: 13. Dezember 2026 · Fassung 2026-12-13
 
 ## § 1 Geltungsbereich, nur für Unternehmen
 
@@ -38,7 +38,7 @@ Stand: 5. November 2026 · Fassung 2026-11-05
 
 ## § 2 Was Askmetry misst
 
-1. Askmetry misst, ob und wie eine Marke in Antworten von KI-Diensten (z. B. ChatGPT, Claude, Gemini, Google AI Overviews, Google AI Mode) vorkommt: ob sie genannt wird, an welcher Stelle, im Vergleich zu Wettbewerbern und welche Quellen die KI-Dienste zitieren. Daraus leiten wir Maßnahmen ab.
+1. Askmetry misst, ob und wie eine Marke in Antworten von KI-Diensten (z. B. ChatGPT, Claude, Gemini, Perplexity, Google AI Overviews, Google AI Mode) vorkommt: ob sie genannt wird, an welcher Stelle, im Vergleich zu Wettbewerbern und welche Quellen die KI-Dienste zitieren. Daraus leiten wir Maßnahmen ab.
 2. Dafür lesen wir öffentlich zugängliche Seiten der angegebenen Website, ermitteln mit KI Markenprofil, Wettbewerber und typische Kundenfragen, stellen diese Fragen an die KI-Dienste und werten die Antworten aus – auch mithilfe von KI.
 
 ## § 3 Gratis-Schnell-Check
@@ -54,8 +54,8 @@ Stand: 5. November 2026 · Fassung 2026-11-05
 
    | Bericht | Umfang (Stand Beta) |
    |---|---|
-   | **Standortbestimmung** | 20 Fragen, je 2 Abfragen bei 5 KI-Diensten, bis zu 3 Wettbewerber, zitierte Quellen, Maßnahmen mit Umsetzungsschritten und Textvorschlägen, PDF-Bericht per E-Mail |
-   | **Strategiebericht** | 60 Fragen in Themen, je 2 Abfragen bei 5 KI-Diensten, bis zu 5 Wettbewerber, Quellen je Thema, 30-Tage-Plan, PDF-Bericht per E-Mail |
+   | **Standortbestimmung** | 20 Fragen, je 2 Abfragen bei 6 KI-Diensten, bis zu 3 Wettbewerber, zitierte Quellen, Maßnahmen mit Umsetzungsschritten und Textvorschlägen, PDF-Bericht per E-Mail |
+   | **Strategiebericht** | 60 Fragen in Themen, je 2 Abfragen bei 6 KI-Diensten, bis zu 5 Wettbewerber, Quellen je Thema, 30-Tage-Plan, PDF-Bericht per E-Mail |
    | **Nachmessung** | erneute Messung mit denselben Fragen und Einstellungen wie ein vorheriger Bericht des Kunden, Vorher-Nachher-Vergleich, PDF-Bericht per E-Mail |
 
 2. **Einmalkauf, kein Abo.** Jeder Bericht ist ein einzelner Auftrag. Eine Nachmessung ist nicht im Preis eines Berichts enthalten und wird gesondert gekauft.

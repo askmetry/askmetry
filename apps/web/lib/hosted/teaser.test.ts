@@ -74,11 +74,14 @@ describe('agentSteps (Checkliste aus echtem Zustand)', () => {
   it('Messung: Zähler je KI-Suche, fertige Suchen abgehakt, Auswertung danach', () => {
     const progress: CheckProgress = {
       ...base, brandName: 'Paylindo', competitors: 5, prompts: 8,
-      engines: [{ engine: 'gemini', done: 8, total: 8 }, { engine: 'google_aio', done: 3, total: 8 }, { engine: 'google_ai_mode', done: 0, total: 8 }, { engine: 'chatgpt', done: 1, total: 4 }],
+      engines: [{ engine: 'gemini', done: 8, total: 8 }, { engine: 'perplexity', done: 5, total: 8 }, { engine: 'google_aio', done: 3, total: 8 }, { engine: 'google_ai_mode', done: 0, total: 8 }, { engine: 'chatgpt', done: 1, total: 4 }],
     };
     const s = agentSteps({ status: 'measuring', progress });
-    expect(states(s)).toMatchObject({ read: 'done', brand: 'done', competitors: 'done', questions: 'done', gemini: 'done', google_aio: 'current', google_ai_mode: 'current', chatgpt: 'current', analyze: 'todo', measures: 'todo' });
+    expect(states(s)).toMatchObject({ read: 'done', brand: 'done', competitors: 'done', questions: 'done', gemini: 'done', perplexity: 'current', google_aio: 'current', google_ai_mode: 'current', chatgpt: 'current', analyze: 'todo', measures: 'todo' });
     expect(s.find((x) => x.key === 'chatgpt')!.detail).toEqual({ kind: 'answered', done: 1, total: 4 });
+    expect(s.find((x) => x.key === 'perplexity')!.detail).toEqual({ kind: 'answered', done: 5, total: 8 });
+    // Reihenfolge der KI-Suchen in der Checkliste
+    expect(s.map((x) => x.key).slice(4, 9)).toEqual(['chatgpt', 'gemini', 'perplexity', 'google_aio', 'google_ai_mode']);
     expect(s.find((x) => x.key === 'competitors')!.detail).toEqual({ kind: 'competitors', n: 5 });
     expect(s.find((x) => x.key === 'questions')!.detail).toEqual({ kind: 'questions', n: 8 });
     expect(states(agentSteps({ status: 'measuring', progress: { ...progress, analyzing: true } }))).toMatchObject({ analyze: 'current', measures: 'todo' });

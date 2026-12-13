@@ -40,7 +40,7 @@ export function costFromUsage(input: {
   const { engine, usage: u = {} } = input;
   if (engine === 'mock') return num(input.taskCost);
   if (engine === 'google_aio' || engine === 'google_ai_mode') return num(input.taskCost);
-  if (engine === 'perplexity' && u?.cost?.total_cost != null) return num(u.cost.total_cost);
+  if (engine === 'perplexity' && typeof u?.cost?.total_cost === 'number' && Number.isFinite(u.cost.total_cost)) return u.cost.total_cost;
   const p = priceFor(input.model, engine, input.at);
   if (!p) return 0;
   const cachedPrice = p.cachedInput ?? p.input;
@@ -70,11 +70,16 @@ export function costFromUsage(input: {
       outTok = num(usage.output_tokens);
       searches = num(usage.server_tool_use?.web_search_requests);
       break;
-    case 'perplexity':
-      inTok = num(usage.prompt_tokens);
-      outTok = num(usage.completion_tokens);
-      searches = 1;
+    case 'perplexity': {
+      // Rückfall ohne gemeldete Kosten; input_tokens enthält die aus dem Cache gelesenen Tokens
+      const total = num(usage.input_tokens);
+      cachedTok = Math.min(total, num(usage.input_tokens_details?.cached_tokens));
+      inTok = total - cachedTok;
+      outTok = num(usage.output_tokens);
+      // ohne Angabe vorsichtig eine Suche annehmen
+      searches = usage.tool_calls_details ? num(usage.tool_calls_details.search_web?.invocation) : 1;
       break;
+    }
     default:
       inTok = num(usage.input_tokens ?? usage.prompt_tokens);
       outTok = num(usage.output_tokens ?? usage.completion_tokens);

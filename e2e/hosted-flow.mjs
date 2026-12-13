@@ -91,6 +91,9 @@ try {
   // 2. Agent-Checkliste ohne E-Mail-Gate; optional per Mail benachrichtigen lassen
   await page.locator('[data-testid="agent-checklist"]').waitFor({ timeout: 15_000 });
   if (await page.locator('#check-email').count() === 0) fail('Benachrichtigungs-Feld fehlt in der Warteansicht');
+  // alle KI-Suchen des Checks stehen in der Checkliste (Reihenfolge wie AGENT_ENGINES)
+  const engineSteps = await page.locator('[data-testid="agent-checklist"] li[data-step]').evaluateAll((els) => els.map((e) => e.getAttribute('data-step')).filter((s) => ['chatgpt', 'gemini', 'perplexity', 'google_aio', 'google_ai_mode'].includes(s)));
+  if (engineSteps.join(',') !== 'chatgpt,gemini,perplexity,google_aio,google_ai_mode') fail(`Checkliste zeigt die KI-Suchen nicht vollständig: ${engineSteps.join(', ')}`);
   await page.locator('[data-testid="check-live"]').waitFor({ timeout: 30_000 });
   await page.locator('#check-email').fill(email);
   if (await page.locator('[data-testid="check-consent"]').isChecked()) fail('Einwilligung ist vorangekreuzt');
@@ -195,7 +198,10 @@ try {
     await page.locator('[data-testid="report-measuring"]').waitFor({ timeout: 15_000 }).catch(() => {});
     await shot(page, 'bericht-messung');
   }
-  ok('Messung nach der Zahlung automatisch gestartet, eigene Frage übernommen');
+  const [planned] = await sql(`select c.plan->'engines' as engines from report r join collection c on c.id = r.collection_id where r.id = $1`, [reportId]);
+  const reportEngines = ['chatgpt', 'claude', 'gemini', 'perplexity', 'google_aio', 'google_ai_mode'];
+  if (JSON.stringify(planned?.engines) !== JSON.stringify(reportEngines)) fail(`Bericht misst nicht die 6 KI-Suchen: ${JSON.stringify(planned?.engines)}`);
+  ok('Messung nach der Zahlung automatisch gestartet, eigene Frage übernommen, 6 KI-Suchen inkl. Perplexity');
   await until(page, async () => (await sql(`select status from report where id = $1`, [reportId]))[0]?.status === 'ready', 600_000, 'Bericht fertig');
   await page.goto(reportUrl, { waitUntil: 'domcontentloaded' });
   await shot(page, 'bericht-fertig');
@@ -229,9 +235,11 @@ try {
   const reUrl = page.url().split('?')[0];
   const reId = reUrl.split('/bericht/')[1];
   await until(page, async () => (await sql(`select status from report where id = $1`, [reId]))[0]?.status === 'ready', 600_000, 'Nachmessung fertig');
-  const [same] = await sql(`select (select plan->'promptIds' from collection where id = a.collection_id) = (select plan->'promptIds' from collection where id = b.collection_id) as same, b.previous_report_id = a.id as linked
+  const [same] = await sql(`select (select plan->'promptIds' from collection where id = a.collection_id) = (select plan->'promptIds' from collection where id = b.collection_id) as same,
+    (select plan->'engines' from collection where id = a.collection_id) = (select plan->'engines' from collection where id = b.collection_id) as same_engines, b.previous_report_id = a.id as linked
     from report a, report b where a.id = $1 and b.id = $2`, [reportId, reId]);
   if (!same?.same || !same?.linked) fail('Nachmessung nutzt nicht dieselben Fragen bzw. ist nicht mit dem Vorbericht verknüpft');
+  if (!same?.same_engines) fail('Nachmessung nutzt nicht dieselben KI-Suchen wie der Vorbericht');
   await page.goto(reUrl, { waitUntil: 'domcontentloaded' });
   await shot(page, 'nachmessung-fertig');
   ok('Nachmessung fertig, gleiche Fragen, mit Vorbericht verknüpft');
