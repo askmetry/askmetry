@@ -26,7 +26,7 @@ const marketing = {
   hero: {
     eyebrow: 'KI-Sichtbarkeit · Konkrete Maßnahmen · Kein Abo',
     title: 'Nennt ChatGPT deine Firma – oder deine Wettbewerber?',
-    sub: 'Gib deine Website ein. In 2–3 Minuten siehst du, bei welchen Kundenfragen KI-Suchen wie ChatGPT, Gemini und Google AI dich nennen, wo andere vorn liegen – und was du konkret dagegen tun kannst.',
+    sub: 'Gib deine Website ein. In 2–3 Minuten siehst du, wo ChatGPT, Gemini und Google AI dich nennen, wo andere vorn liegen – und was du tun kannst.',
     /** Zeile unter dem Hero: Zahl und Satz kommen aus lib/hosted/market-stats.ts */
     statSource: 'Quelle',
     priceLine: (from: string) => `Bericht ab ${from} netto, einmalig. Kein Abo.`,
@@ -37,7 +37,6 @@ const marketing = {
     placeholder: 'deine-firma.de',
     submit: 'Jetzt gratis prüfen',
     submitting: 'Wird gestartet …',
-    hint: 'Kostenlos, ohne Konto, ohne E-Mail. Ein Agent arbeitet 2–3 Minuten seine Checkliste ab – du schaust zu und siehst das Ergebnis sofort.',
     errors: {
       empty: 'Bitte gib die Adresse deiner Website ein, z. B. deine-firma.de.',
       invalid_url: 'Das sieht nicht nach einer Website-Adresse aus. Versuch es z. B. mit deine-firma.de.',
@@ -64,19 +63,17 @@ const marketing = {
     engineNames: { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', perplexity: 'Perplexity', google_aio: 'Google-Übersicht', google_ai_mode: 'Google KI-Modus' },
   },
   measure: {
-    title: 'Nicht nur messen: Du bekommst Maßnahmen, die du umsetzen kannst',
-    sub: 'Zu wissen, dass du selten genannt wirst, hilft dir allein nicht weiter. Askmetry leitet aus der Messung ab, was dir fehlt – und was du dagegen tun kannst.',
+    title: 'Du bekommst Maßnahmen – nicht nur Messwerte',
+    sub: 'Askmetry leitet aus deiner Messung ab, was dir fehlt – und was du dagegen tust.',
     kindsTitle: 'Typische Maßnahmen',
     kinds: [
-      { cat: 'external', title: 'Auf die richtigen Portale', text: 'Branchenverzeichnisse, Vergleichsportale und Fachmedien, auf die sich die KIs stützen – und auf denen du noch fehlst.' },
-      { cat: 'content', title: 'Fehlende Seiten und Inhalte', text: 'Vergleichsseiten, Antworten auf echte Kundenfragen, klare Leistungsseiten, die eine KI zitieren kann.' },
-      { cat: 'community', title: 'Bewertungen und Erwähnungen', text: 'Wo Bewertungen und Empfehlungen für deine Branche zählen und wie du mehr davon bekommst.' },
-      { cat: 'tech', title: 'Technik und strukturierte Daten', text: 'KI-Suchroboter zulassen, strukturierte Daten (Schema.org) ergänzen – so beschrieben, dass du es an deine Agentur geben kannst.' },
+      { cat: 'external', title: 'Auf die richtigen Portale', text: 'Verzeichnisse, Vergleichsportale und Fachmedien, die die KIs zitieren.' },
+      { cat: 'content', title: 'Fehlende Seiten und Inhalte', text: 'Vergleichsseiten, Antworten auf Kundenfragen, klare Leistungsseiten.' },
+      { cat: 'community', title: 'Bewertungen und Erwähnungen', text: 'Wo sie in deiner Branche zählen – und wie du mehr bekommst.' },
+      { cat: 'tech', title: 'Technik und strukturierte Daten', text: 'KI-Suchroboter zulassen, Schema.org ergänzen – fertig für deine Agentur.' },
     ],
-    basis: 'Grundlage ist deine Messung: welche Quellen die KIs bei deinen Kundenfragen zitieren, wer dort steht und was auf deiner Website fehlt.',
-    plan: 'Im Strategiebericht kommen die wichtigsten Maßnahmen als 30-Tage-Plan: was in welcher Woche.',
+    plan: 'Im Strategiebericht: die wichtigsten Maßnahmen als 30-Tage-Plan.',
     reportTitle: 'Was im Bericht steht',
-    reportSub: 'Kein Datenberg, sondern eine Aufgabenliste: wo du stehst, warum – und was du als Nächstes tust.',
     card: {
       label: 'So sieht eine Maßnahme aus',
       rank: 'Maßnahme 1 von 9',
@@ -85,7 +82,7 @@ const marketing = {
       impactLabel: 'Wirkung',
       impact: 'Große Wirkung',
       whyTitle: 'Warum',
-      why: 'Bei Fragen wie „Welcher Anbieter für Gebäudetechnik in Hamburg ist zu empfehlen?“ zitieren ChatGPT und Google AI dieses Portal in 24 % der Antworten. Anbieter A und B haben dort ein Profil, Nordwerk nicht.',
+      why: 'ChatGPT und Google AI zitieren dieses Portal in 24 % der Antworten. Anbieter A und B haben dort ein Profil, Nordwerk nicht.',
       stepsTitle: 'So gehst du vor',
       steps: [
         'Firmenprofil auf vergleichsportal-beispiel.de anlegen oder bestehendes übernehmen',
@@ -94,24 +91,22 @@ const marketing = {
       ],
       promptTitle: 'Fertiger Prompt für deine KI',
       prompt: 'Schreib mir einen Profiltext für vergleichsportal-beispiel.de für Nordwerk. Nutze die Leistungen von nordwerk-beispiel.de …',
-      goal: 'Ziel: Nordwerk steht dort, wo die KIs ihre Antworten zu diesen Fragen herholen.',
     },
   },
   how: {
     title: "So funktioniert's",
-    sub: 'URL eingeben, dem Agenten zuschauen, Ergebnis sofort sehen. Danach entscheidest du, ob du den ganzen Bericht willst.',
     steps: [
       {
-        title: 'URL eingeben – der Agent prüft',
-        text: 'Ein Agent liest deine Website, erkennt Angebot und Wettbewerber, formuliert typische Kundenfragen und stellt sie ChatGPT, Gemini, Perplexity und Google (AI Overviews, KI-Modus). Du siehst live, welchen Punkt seiner Checkliste er gerade abarbeitet.',
+        title: 'URL eingeben',
+        text: 'Ein Agent arbeitet seine Checkliste ab – du schaust live zu.',
       },
       {
         title: 'Ergebnis sofort sehen',
-        text: 'Nach 2–3 Minuten: dein Sichtbarkeitswert, wie viele Verbesserungsmaßnahmen der Agent gefunden hat, und eine davon als Beispiel. Ohne E-Mail, ohne Konto.',
+        text: 'Dein Sichtbarkeitswert, die Zahl der Maßnahmen – und eine davon vollständig.',
       },
       {
         title: 'Maßnahmen umsetzen',
-        text: 'Im Bericht bekommst du alle Maßnahmen mit Wirkung, Schritten und fertigen Prompts, online und als PDF per E-Mail. Setz sie selbst um, mit deiner KI oder deiner Agentur – und miss später nach, was sich bewegt hat.',
+        text: 'Der Bericht bringt alle Maßnahmen mit Schritten und fertigen Prompts – online und als PDF.',
       },
     ],
     result: { score: 'KI-Sichtbarkeit', found: '9 Verbesserungsmaßnahmen gefunden', example: 'z. B. Eintrag auf vergleichsportal-beispiel.de anlegen' },
@@ -133,18 +128,18 @@ const marketing = {
   /** Punkte „Was im Bericht steht“ (Liste im Abschnitt „Nicht nur messen“) und gemeinsame Beschriftungen der Beispielkarte */
   get: {
     items: [
-      { title: 'Konkrete Maßnahmen, nach Wirkung sortiert', text: 'Jede mit Begründung aus deiner Messung, erwarteter Wirkung, Schritten und einem fertigen Prompt für deine KI.' },
-      { title: 'Dein Stand in einer Zahl', text: 'KI-Sichtbarkeit von 0 bis 100, je KI-Suche und im Vergleich mit deinen Wettbewerbern.' },
-      { title: 'Wer statt dir genannt wird', text: 'Für jede Frage: welche Marken die KIs nennen und empfehlen – mit allen Antworten im Volltext.' },
-      { title: 'Welche Quellen die KIs nutzen', text: 'Die Seiten, auf die sich die Antworten stützen. Oft stehen dort deine Wettbewerber, du aber nicht.' },
-      { title: 'PDF per E-Mail', text: 'Zum Weiterleiten an Chef, Team oder Agentur. Online bleibt alles abrufbar.' },
+      { title: 'Maßnahmen, nach Wirkung sortiert', text: 'Mit Begründung, Schritten und fertigem Prompt.' },
+      { title: 'Dein Stand in einer Zahl', text: 'KI-Sichtbarkeit von 0 bis 100, je KI-Suche.' },
+      { title: 'Wer statt dir genannt wird', text: 'Je Frage, mit allen Antworten im Volltext.' },
+      { title: 'Welche Quellen die KIs nutzen', text: 'Und wo du dort noch fehlst.' },
+      { title: 'PDF per E-Mail', text: 'Zum Weiterleiten an Chef, Team oder Agentur.' },
     ],
     copyPrompt: 'Prompt kopieren',
     cats: { content: 'Eigene Inhalte', external: 'Auf anderen Seiten', community: 'Community', tech: 'Technik' },
   },
   pricing: {
     title: 'Preise',
-    sub: 'Einmal zahlen, kein Abo. Den Schnell-Check gibt es gratis – danach entscheidest du.',
+    sub: 'Einmal zahlen, kein Abo. Der Schnell-Check ist gratis.',
     beta: 'Beta-Preis',
     instead: (list: string) => `regulär später ${list}`,
     net: 'netto, einmalig',
@@ -154,7 +149,7 @@ const marketing = {
     ctaNote: 'Kaufen kannst du direkt nach dem Schnell-Check.',
     compact: {
       name: 'Standortbestimmung',
-      for: 'Der kleinere Einstieg: Wo stehst du, und welche Maßnahmen bringen am meisten?',
+      for: 'Wo stehst du – und was bringt am meisten?',
       features: [
         '20 Kundenfragen, je 2× in 6 KI-Suchen (240 Antworten)',
         'Vergleich mit bis zu 3 Wettbewerbern',
@@ -165,20 +160,19 @@ const marketing = {
     },
     strategy: {
       name: 'Strategiebericht',
-      for: 'Dein kompletter Fahrplan: alle Maßnahmen nach Themen, dazu ein 30-Tage-Plan mit den wichtigsten Schritten.',
+      for: 'Dein Fahrplan: alle Maßnahmen nach Themen, dazu der 30-Tage-Plan.',
       highlight: '30-Tage-Plan: was du in welcher Woche umsetzt',
       features: [
         '60 Kundenfragen nach Themen, je 2× in 6 KI-Suchen (720 Antworten)',
         'Vergleich mit bis zu 5 Wettbewerbern',
-        'Quellen je Thema: wo du vertreten sein solltest',
-        'Alle Maßnahmen mit Schritten und fertigen Prompts',
-        'Alles aus der Standortbestimmung, PDF per E-Mail',
+        'Quellen je Thema',
+        'Alles aus der Standortbestimmung',
       ],
     },
     remeasure: {
       title: 'Nachmessung',
       text: (compact: string, strategy: string) =>
-        `Nach 2–3 Monaten: dieselben Fragen noch einmal, mit Vorher-nachher-Vergleich. ${compact} zur Standortbestimmung, ${strategy} zum Strategiebericht. Nicht im Preis enthalten – du entscheidest später.`,
+        `Dieselben Fragen nach 2–3 Monaten, mit Vorher-nachher-Vergleich. ${compact} zur Standortbestimmung, ${strategy} zum Strategiebericht. Nicht im Preis enthalten.`,
     },
     compare: {
       title: 'Zum Vergleich',
@@ -189,29 +183,29 @@ const marketing = {
       source: 'Typische Marktpreise, eigene Recherche, Stand 11/2026.',
       us: 'Askmetry: Standortbestimmung + Nachmessung',
       usPrice: (sum: string) => `${sum} netto`,
-      note: 'Nicht gleichwertig: Abo-Tools messen laufend und lohnen sich, wenn du wöchentlich optimierst. Für den Start reicht vielen eine gute Messung plus Nachmessung.',
+      note: 'Nicht gleichwertig: Abo-Tools messen laufend. Für den Start reicht vielen eine Messung plus Nachmessung.',
     },
     legal: 'Alle Preise netto zzgl. USt. Nur für Unternehmen. Rechnung mit ausgewiesener Umsatzsteuer (bzw. Reverse-Charge-Hinweis).',
   },
   honest: {
     title: 'Ehrlich gemessen',
-    sub: 'KI-Antworten sind kein Ranking mit festen Plätzen. Wir zeigen, was wirklich gemessen wurde – und wo die Grenzen liegen.',
+    sub: 'Wir zeigen, was gemessen wurde – und wo die Grenzen liegen.',
     points: [
       {
         title: 'Echte Antworten mit Live-Websuche',
-        text: 'ChatGPT, Claude, Gemini und Perplexity fragen wir über ihre offiziellen Schnittstellen mit eingeschalteter Websuche. Für Google AI Overviews und den Google KI-Modus werten wir die echte Google-Ergebnisseite aus.',
+        text: 'ChatGPT, Claude, Gemini und Perplexity über die offiziellen Schnittstellen mit Websuche; bei Google die echte Ergebnisseite.',
       },
       {
         title: 'Mehrfach gefragt, Schwankung offen',
-        text: 'Dieselbe Frage bringt nicht immer dieselbe Antwort. Deshalb stellen wir jede Frage zweimal je KI und sagen dir, auf wie vielen Antworten eine Zahl beruht.',
+        text: 'Jede Frage zweimal je KI. Du siehst, auf wie vielen Antworten eine Zahl beruht.',
       },
       {
         title: 'Schnittstelle ist nicht gleich App',
-        text: 'Was die Schnittstelle antwortet, kommt der App nahe, ist aber nicht identisch: Verlauf, Standort und Personalisierung fehlen. Nimm die Werte als belastbare Tendenz, nicht als Bildschirmfoto.',
+        text: 'Verlauf, Standort und Personalisierung fehlen. Die Werte sind eine belastbare Tendenz, kein Bildschirmfoto.',
       },
       {
         title: 'Keine Garantie auf Platzierungen',
-        text: 'Niemand kann Nennungen in KI-Antworten garantieren. Wir empfehlen nur Maßnahmen, die ein kleines Team umsetzen kann und die durch deine Messung und aktuelle Studien gestützt sind.',
+        text: 'Niemand kann Nennungen garantieren. Wir empfehlen nur Maßnahmen, die ein kleines Team umsetzen kann und die durch deine Messung belegt sind.',
       },
     ],
     notYet: 'Noch nicht dabei: Microsoft Copilot.',
@@ -220,12 +214,12 @@ const marketing = {
     title: 'Gehostet in Deutschland · Open Source',
     hosting: {
       title: 'Gehostet in Deutschland',
-      text: 'Askmetry läuft auf Servern in Deutschland (Hetzner), Betreiber ist die lindotech GmbH aus Hamburg. Für die Messung gehen die Fragen an die KI-Anbieter, teils mit Verarbeitung in den USA. Keine Tracking-Cookies, keine Werbe- oder Analyse-Tools; den Gratis-Check schützt Cloudflare Turnstile vor Bots. Einen Vertrag zur Auftragsverarbeitung gibt es online.',
+      text: 'Server in Deutschland (Hetzner), Betreiber: lindotech GmbH, Hamburg. Die Fragen gehen an die KI-Anbieter, teils mit Verarbeitung in den USA. Keine Tracking-Cookies, keine Werbe- oder Analyse-Tools. Bot-Schutz: Cloudflare Turnstile. Einen AV-Vertrag gibt es online.',
       avv: 'Zum AV-Vertrag',
     },
     oss: {
       title: 'Open Source (AGPL)',
-      text: 'Der Code ist offen. Du kannst nachsehen, wie gemessen wird – oder Askmetry mit eigenen API-Schlüsseln selbst betreiben, auch mit laufender Messung.',
+      text: 'Sieh nach, wie gemessen wird – oder betreibe Askmetry mit eigenen API-Schlüsseln selbst.',
       link: 'Code auf GitHub',
     },
   },
@@ -280,7 +274,7 @@ const marketing = {
   },
   final: {
     title: 'Finde heraus, was du verbessern kannst.',
-    sub: 'Gib deine Website ein. Der Agent prüft sie in 2–3 Minuten – kostenlos, ohne E-Mail, mit Ergebnis direkt im Browser.',
+    sub: 'Kostenlos, ohne E-Mail. Ergebnis in 2–3 Minuten.',
   },
   footer: {
     claim: 'KI-Sichtbarkeit messen und verbessern – ehrlich, einmalig, ohne Abo.',

@@ -19,7 +19,7 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  * laufen. Gewartet wird nur vor dem Start – die Anfragen selbst laufen danach gleichzeitig (keine Warteschlange
  * ganzer Anfragen). `qps` wird bei jedem Aufruf gelesen; 0 oder weniger = keine Drossel. Uhr injizierbar für Tests.
  */
-export function createStartThrottle(qps: () => number, clock: { now: () => number; sleep: (ms: number) => Promise<void> } = { now: Date.now, sleep }) {
+export function createStartThrottle(qps: () => number, clock: { now: () => number; sleep: (ms: number) => Promise<void> } = { now: () => Date.now(), sleep }) {
   let nextStart = 0;
   return {
     async wait(): Promise<void> {

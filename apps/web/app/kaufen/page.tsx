@@ -67,11 +67,12 @@ export default async function BuyPage({ searchParams }: { searchParams: SP }) {
     <PublicShell width="max-w-[960px]">
       <Link href={back.href} className="mb-4 inline-block text-sm text-muted hover:text-fg">← {back.label}</Link>
       {one(sp.checkout) === 'canceled' && <p role="status" className="mb-6 rounded-xl bg-subtle px-4 py-3 text-sm">{b.canceled}</p>}
-      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_360px] md:gap-10">
-        <div>
-          <p className="text-sm text-muted">{b.forBrand(brandName)}</p>
-          <h1 className="mt-1 text-[1.75rem] font-semibold leading-tight tracking-tight">{kind === 'remeasure' ? b.remeasureTitle(tierName) : b.title(tierName)}</h1>
-          <h2 className="mt-8 text-[17px] font-semibold tracking-tight">{b.includes}</h2>
+      <p className="text-sm text-muted">{b.forBrand(brandName)}</p>
+      <h1 className="mt-1 text-[1.75rem] font-semibold leading-tight tracking-tight">{kind === 'remeasure' ? b.remeasureTitle(tierName) : b.title(tierName)}</h1>
+      {/* schmal: erst Preis und Bestellformular (die eine Aufgabe dieser Seite), darunter Inhalt und Ablauf; ab md nebeneinander */}
+      <div className="mt-6 grid gap-8 md:mt-8 md:grid-cols-[minmax(0,1fr)_360px] md:gap-10">
+        <div className="order-last md:order-none">
+          <h2 className="text-[17px] font-semibold tracking-tight">{b.includes}</h2>
           <ul className="mt-3 space-y-2 text-[15px]">
             {points.map((x) => <li key={x} className="flex gap-2"><span aria-hidden className="text-good">✓</span><span>{x}</span></li>)}
           </ul>
@@ -84,7 +85,6 @@ export default async function BuyPage({ searchParams }: { searchParams: SP }) {
               </li>
             ))}
           </ol>
-          <p className="mt-8 text-[13px] text-muted">{b.businessOnly}</p>
         </div>
         <aside className="h-fit rounded-2xl bg-card p-6 shadow-card md:sticky md:top-20">
           <p className="text-sm text-muted">{b.price}</p>
@@ -101,6 +101,8 @@ export default async function BuyPage({ searchParams }: { searchParams: SP }) {
             {checkToken && <ChangeEmailButton next={self} label={b.changeEmail} failed={b.changeEmailFailed} />}
             {!session.user.emailVerified && <p className="mt-1 text-[13px] text-muted" data-testid="buy-email-unverified">{b.unverified}</p>}
           </div>
+          {/* über dem Bestellknopf, auch am Handy (dort steht das Formular vor den Details) */}
+          <p className="mb-4 text-[13px] text-muted" data-testid="buy-business-only">{b.businessOnly}</p>
           <BuyForm tier={tier} kind={kind} checkToken={checkToken || undefined} workspaceSlug={slug || undefined} />
         </aside>
       </div>

@@ -33,8 +33,7 @@ export function MeasureKinds({ t }: { t: M }) {
           );
         })}
       </ul>
-      <p className="mt-8 border-l-2 border-accent pl-4 text-[15px] text-muted">{m.basis}</p>
-      <p className="mt-3 border-l-2 border-accent pl-4 text-[15px] font-medium">{m.plan}</p>
+      <p className="mt-8 border-l-2 border-accent pl-4 text-[15px] font-medium">{m.plan}</p>
     </div>
   );
 }
@@ -94,10 +93,6 @@ export function MeasureCard({ t }: { t: M }) {
         </div>
         <p className="mt-2 font-mono text-[13px] leading-relaxed text-muted">{c.prompt}</p>
       </div>
-
-      <p className="mt-5 flex gap-2 text-sm font-medium text-accent">
-        <span aria-hidden>→</span>{c.goal}
-      </p>
     </figure>
   );
 }

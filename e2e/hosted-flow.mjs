@@ -70,7 +70,9 @@ await sql(`delete from workspace where id in (select workspace_id from check_req
 await sql(`delete from check_request where domain = $1`, [domain]);
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
-const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'de-DE' });
+// E2E_IP (optional): Absender-IP des Hauptfensters (x-forwarded-for) – für wiederholte Läufe am selben Tag, wenn die
+// 24-h-Grenze der Mail-Benachrichtigung je Anschluss sonst schon erreicht ist
+const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'de-DE', ...(process.env.E2E_IP ? { extraHTTPHeaders: { 'x-forwarded-for': process.env.E2E_IP } } : {}) });
 await context.addCookies([{ name: 'askmetry_locale', value: 'de', url: BASE }]);
 const page = await context.newPage();
 page.on('dialog', (d) => d.accept());
@@ -92,6 +94,7 @@ try {
   // 2. Agent-Checkliste ohne E-Mail-Gate; optional per Mail benachrichtigen lassen
   await page.locator('[data-testid="agent-checklist"]').waitFor({ timeout: 15_000 });
   if (await page.locator('#check-email').count() === 0) fail('Benachrichtigungs-Feld fehlt in der Warteansicht');
+  if (!(await page.locator('[data-testid="check-refresh-note"]').isVisible())) fail('Hinweis „Seite aktualisiert sich von selbst“ fehlt in der Warteansicht');
   // alle KI-Suchen des Checks stehen in der Checkliste (Reihenfolge wie AGENT_ENGINES)
   const engineSteps = await page.locator('[data-testid="agent-checklist"] li[data-step]').evaluateAll((els) => els.map((e) => e.getAttribute('data-step')).filter((s) => ['chatgpt', 'gemini', 'perplexity', 'google_aio', 'google_ai_mode'].includes(s)));
   if (engineSteps.join(',') !== 'chatgpt,gemini,perplexity,google_aio,google_ai_mode') fail(`Checkliste zeigt die KI-Suchen nicht vollständig: ${engineSteps.join(', ')}`);
@@ -170,7 +173,18 @@ try {
   if (band === 'mid' && gapN && bigKind !== 'gap') fail('Band 30–59 mit Lücken zeigt nicht die Lücke als große Zeile');
   if (band === 'mid' && gapN && /Gut sichtbar/.test(await page.locator('#teaser-head').innerText())) fail('„Gut sichtbar“ steht noch neben der Lücke');
   if (await page.locator('[data-testid="teaser-caveat"]').count()) fail('Stichproben-Hinweis steht noch im Kopf');
-  if (!/jede \d+×/.test(await page.locator('[data-testid="teaser-method"]').innerText())) fail('Methodentext ohne den Hinweis auf den Bericht');
+  // Methode: eingeklappt (für die Entscheidung nicht nötig), aber vollständig da und per Klick bzw. Tastatur zu öffnen
+  if (await page.locator('[data-testid="teaser-method"]').isVisible()) fail('Methodentext ist nicht eingeklappt');
+  await page.locator('[data-testid="check-method-toggle"]').focus();
+  await page.keyboard.press('Enter');
+  if (!(await page.locator('[data-testid="teaser-method"]').isVisible())) fail('Methodentext lässt sich nicht per Tastatur aufklappen');
+  await page.locator('[data-testid="check-method-toggle"]').click();
+  // der Hinweis, dass der Bericht gründlicher misst und der Wert abweichen kann, steht offen unter den Kaufkarten – genau einmal
+  if (!/jede \d+×/.test(await page.locator('[data-testid="buy-caveat"]').innerText())) fail('Hinweis auf den Berichtswert fehlt unter den Kaufkarten');
+  if ((await page.getByText(/jede \d+×/).count()) !== 1) fail('Hinweis auf den Berichtswert steht nicht genau einmal auf der Seite');
+  // Kaufkarten: je drei beschriftete Zeilen, das Gemeinsame einmal darunter
+  if ((await page.locator('[data-testid="buy-facts"]').count()) !== 2 || (await page.locator('[data-testid="buy-facts"] dt').count()) !== 6) fail('Kaufkarten ohne die drei Vergleichszeilen');
+  if (!(await page.locator('[data-testid="buy-both"] li').count())) fail('„In beiden Berichten“ fehlt unter den Kaufkarten');
   const lockedN = sum.recommendationsTotal - 1;
   if (lockedN > 0 && !previewText.includes(`${lockedN} weitere`)) fail('Berichtsvorschau nennt die Zahl der weiteren Maßnahmen nicht');
   if (!previewText.includes('bis zu 240') || !previewText.includes('bis zu 720')) fail('Berichtsvorschau nennt die Antworten je Bericht nicht („bis zu …“)');

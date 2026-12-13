@@ -15,7 +15,7 @@ const check = {
   agent: {
     title: 'Der Agent arbeitet an deinem Check',
     titleDone: 'Fast fertig – die Maßnahmen werden abgeleitet',
-    text: 'Er liest deine Website, stellt typische Kundenfragen an die KI-Suchen und wertet die Antworten aus. Das dauert etwa 2–3 Minuten.',
+    text: 'Dauert etwa 2–3 Minuten.',
     queued: 'Gleich geht’s los – gerade laufen mehrere Checks.',
     elapsed: (time: string) => `läuft seit ${time}`,
     listLabel: 'Arbeitsschritte des Agenten',
@@ -38,11 +38,11 @@ const check = {
     competitorsFound: (n: number) => (n === 1 ? '1 gefunden' : `${n} gefunden`),
     questionsCount: (n: number) => (n === 1 ? '1 Frage' : `${n} Fragen`),
     answered: (done: number, total: number) => `${done}/${total} Fragen`,
-    refresh: 'Diese Seite aktualisiert sich von selbst. Du kannst sie auch schließen und den Link später wieder öffnen.',
+    refresh: 'Die Seite aktualisiert sich von selbst – du kannst sie schließen und später wiederkommen.',
   },
   notify: {
     title: 'Ergebnis auch per Mail?',
-    text: 'Freiwillig – der Check läuft auch ohne. Wir schicken dir den Link, sobald er fertig ist.',
+    text: 'Freiwillig. Wir schicken dir den Link, sobald der Check fertig ist.',
     /**
      * Einwilligungstext (UWG § 7). Bei jeder Änderung CHECK_CONSENT_VERSION in packages/core/src/hosted/config.ts hochzählen –
      * gespeichert wird, welcher Version zugestimmt wurde. Nie vorangekreuzt.
@@ -56,7 +56,7 @@ const check = {
     submit: 'Benachrichtigen',
     busy: 'Wird gesendet …',
     rateLimited: 'Zu viele Versuche. Warte bitte eine Minute, bevor du die Mail noch einmal anforderst.',
-    privacy: 'Wir nutzen die Adresse für diese Benachrichtigung und – nur mit Häkchen – für eine Erinnerung und Tipps. Mehr in der',
+    privacy: 'Nur für diese Benachrichtigung – mit Häkchen auch für Erinnerung und Tipps. Mehr in der',
     privacyLink: 'Datenschutzerklärung',
     sent: (email: string) => `Bitte bestätige kurz den Link, den wir an ${email} geschickt haben – dann bekommst du das Ergebnis per Mail.`,
     resend: 'Mail erneut senden',
@@ -66,10 +66,10 @@ const check = {
   },
   /** Zwischenstände während Discovery und Messung (Warteansicht) */
   live: {
-    title: 'Was der Agent bisher herausgefunden hat',
+    title: 'Bisher gefunden',
     siteRead: 'Website gelesen',
     competitors: 'Wettbewerber gefunden',
-    questions: (n: number) => (n === 1 ? 'Diese Frage stellen wir den KI-Suchen' : `Diese ${n} Fragen stellen wir den KI-Suchen`),
+    questions: (n: number) => (n === 1 ? '1 Frage an die KI-Suchen' : `${n} Fragen an die KI-Suchen`),
     answers: 'Erste Antworten',
     answersCount: (n: number, total: number) => `${n} von ${total} da`,
     waitingAnswers: 'Die ersten Antworten kommen gleich.',
@@ -144,7 +144,7 @@ const check = {
     range: (low: number, high: number) => `Stichprobe · wahrscheinlich zwischen ${low} und ${high} von 100.`,
     rangeSimulated: (low: number, high: number) => `Simuliert · rechnerisch zwischen ${low} und ${high} von 100.`,
     tooFew: 'Für einen belastbaren Wert sind das zu wenige Antworten – der Bericht misst gründlicher.',
-    /** Anhang an den Methodentext (stand früher im Kopf): `reps` = Wiederholungen je Frage im Bericht */
+    /** Kleine Zeile unter den Kaufkarten (stand früher im Kopf, dann im Methodentext): `reps` = Wiederholungen je Frage im Bericht */
     caveat: (reps: number) => `Der Bericht stellt mehr Fragen, jede ${reps}×, auch in Claude – der Wert kann dort niedriger ausfallen.`,
     recsFound: (n: number) => (n === 1 ? '1 Verbesserungsmaßnahme gefunden' : `${n} Verbesserungsmaßnahmen gefunden`),
     recsNone: 'In dieser Stichprobe haben wir keine Maßnahmen gefunden. Der Bericht misst gründlicher.',
@@ -164,7 +164,7 @@ const check = {
   /** „Ergebnis per Mail sichern“ auf der fertigen Ergebnisseite (Formular und Einwilligung wie notify) */
   save: {
     title: 'Ergebnis per Mail sichern',
-    text: 'Wir schicken dir den Link zu dieser Seite – praktisch zum Weiterleiten an Chef oder Agentur. Freiwillig.',
+    text: 'Freiwillig. Wir schicken dir den Link zu dieser Seite – zum Weiterleiten an Chef oder Agentur.',
     submit: 'Link schicken',
     copy: 'Link kopieren',
     /** nach dem Absenden auf der fertigen Seite (in der Warteansicht gilt notify.sent) */
@@ -173,18 +173,17 @@ const check = {
   /** Gesperrte Berichtsvorschau: nur Zahlen aus dem Check, nie Titel oder Texte gesperrter Inhalte */
   preview: {
     title: 'Das steht in deinem Bericht',
-    sub: 'Aus deinem Check wissen wir schon, was drinsteht – freigeschaltet wird es mit dem Bericht.',
     locked: 'Im Bericht',
     more: (n: number) => (n === 1 ? '1 weitere Maßnahme' : `${n} weitere Maßnahmen`),
-    moreRest: 'jede mit Begründung, Schritten und fertigen Prompts',
+    moreRest: 'mit Schritten und fertigen Prompts',
     competitors: 'Vergleich mit deinen Wettbewerbern',
-    competitorsRest: (compact: number, strategy: number) => `wer wie oft genannt wird, je KI-Suche (bis zu ${compact} in der Standortbestimmung, bis zu ${strategy} im Strategiebericht)`,
+    competitorsRest: 'wer wie oft genannt wird, je KI-Suche',
     sources: 'Die Quellen der KIs',
-    sourcesRest: 'auf welche Websites sich die Antworten stützen und wo du dort fehlst',
+    sourcesRest: 'und wo du dort fehlst',
     answers: 'Alle Antworten im Volltext',
-    answersRest: (compact: number, strategy: number) => `bis zu ${compact} in der Standortbestimmung, bis zu ${strategy} im Strategiebericht`,
+    answersRest: (compact: number, strategy: number) => `bis zu ${compact}, im Strategiebericht bis zu ${strategy}`,
     plan: '30-Tage-Plan und PDF',
-    planRest: 'zum Weiterleiten (Plan nur im Strategiebericht)',
+    planRest: 'Plan nur im Strategiebericht',
     schemaLabel: 'Schema einer Wettbewerber-Rangliste',
     schemaYou: 'Du',
     schemaCaption: 'Schema – die echten Werte stehen im Bericht.',
@@ -219,16 +218,18 @@ const check = {
   /** Konkrete Befunde oben im Ergebnis */
   findings: {
     title: 'Wo du in KI-Antworten fehlst',
-    gap: (question: string, engine: string, competitors: string) => `Auf „${question}“ nennt ${engine} ${competitors} – dich nicht.`,
+    /** Befundkarte: Frage als Zitat, darunter „<KI-Suche> nennt“ + Marken als Chips + „dich nicht“ bzw. „dich“ */
+    question: (question: string) => `„${question}“`,
+    names: (engine: string) => `${engine} nennt`,
+    notYou: 'dich nicht',
+    you: 'dich',
     gapCount: (n: number, total: number) => (n === 1 ? `In 1 von ${total} Antworten nennen die KIs Wettbewerber, aber nicht dich.` : `In ${n} von ${total} Antworten nennen die KIs Wettbewerber, aber nicht dich.`),
     winsTitle: 'Hier nennen dich die KIs',
-    win: (question: string, engine: string) => `Auf „${question}“ nennt ${engine} dich.`,
     winsText: 'In dieser Stichprobe haben wir keine Antwort gefunden, die nur deine Wettbewerber nennt. Der Bericht prüft das mit mehr Fragen.',
     noneTitle: 'Noch kein klares Bild',
     noneText: 'In dieser Stichprobe nennen die KIs weder dich noch deine Wettbewerber – sie antworten eher allgemein. Der Bericht misst mit mehr Fragen und in mehr KI-Suchen.',
     excerpt: 'Ausschnitt aus der Antwort',
     simulated: 'Simuliert',
-    and: 'und',
   },
   /** Die 20 Fragen der Standortbestimmung, vor dem Kauf änderbar */
   questions: {
@@ -283,21 +284,34 @@ const check = {
   },
   buy: {
     title: 'Alle Maßnahmen und den Plan dazu holen',
-    intro: 'Einmal zahlen, kein Abo. Die Messung startet direkt nach der Bezahlung, wir messen gründlich und schicken dir den Bericht als PDF – mit allen Maßnahmen zum Umsetzen.',
+    intro: 'Die Messung startet direkt nach der Zahlung. Der Bericht kommt als PDF per E-Mail. Meist in unter einer Stunde, spätestens nach 24 Stunden.',
     compact: 'Standortbestimmung',
     strategy: 'Strategiebericht',
     recommended: 'Empfohlen',
     recommendedForYou: 'Empfohlen für deinen Stand',
     reassurance: 'Einmalzahlung · Rechnung mit USt. · kein Abo, keine Verlängerung',
-    compactTagline: 'Der kompakte Einstieg: wo du stehst und was du tun kannst.',
-    strategyTagline: 'Dein Fahrplan: die wichtigsten Maßnahmen für die nächsten 30 Tage.',
+    compactTagline: 'Wo du stehst und was du tun kannst.',
+    strategyTagline: 'Dein Fahrplan für die nächsten 30 Tage.',
+    /** Kaufkarten der Ergebnisseite: je Bericht drei beschriftete Zeilen (gleiche Reihenfolge → direkt vergleichbar), das Gemeinsame einmal darunter */
+    facts: {
+      questions: 'Fragen',
+      questionsPlain: (n: number) => `${n}`,
+      questionsTopics: (n: number) => `${n}, nach Themen`,
+      competitors: 'Wettbewerber',
+      upTo: (n: number) => `bis zu ${n}`,
+      plan: '30-Tage-Plan',
+      planYes: 'Woche für Woche',
+      planNo: 'nicht enthalten',
+    },
+    bothTitle: 'In beiden Berichten',
+    bothPoints: ['Alle Maßnahmen mit Schritten und fertigen Prompts', 'Jede Frage 2× in 6 KI-Suchen', 'Quellen, die die KIs nutzen', 'PDF-Bericht per E-Mail'],
     compactPoints: ['Alle Maßnahmen mit Schritten und fertigen Prompts', '20 Fragen, je 2× in 6 KI-Suchen', 'Bis zu 3 Wettbewerber im Vergleich', 'Quellen, die die KIs nutzen', 'PDF-Bericht per E-Mail'],
     strategyPoints: ['30-Tage-Plan: die wichtigsten Maßnahmen Woche für Woche', 'Alle Maßnahmen mit Schritten und fertigen Prompts', '60 Fragen in Themen, je 2× in 6 KI-Suchen', 'Bis zu 5 Wettbewerber im Vergleich', 'Quellen je Thema', 'PDF-Bericht per E-Mail'],
     listPrice: 'statt',
     betaPrice: 'Beta-Preis',
     net: 'zzgl. USt. · nur für Unternehmen',
     cta: (tier: string) => `${tier} kaufen`,
-    remeasureNote: 'Später nachmessen? Die Nachmessung kostet extra und zeigt dir den Vorher-nachher-Vergleich.',
+    remeasureNote: 'Nachmessung mit Vorher-nachher-Vergleich: später möglich, kostet extra.',
   },
 };
 export default check;
