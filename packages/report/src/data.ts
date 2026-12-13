@@ -4,7 +4,7 @@
 // Quellen einer Antwort = cited-Zeilen, sonst searched-Zeilen (metricCitations).
 import {
   buildClaudePrompt, categoryOf, categoryText, effortText, groupBy, hostOf, impactText, indexData, keyInsightFrom, loadRecData,
-  localizeRec, overviewFrom, pickTopRecommendations, promptDeliverable, rankingFrom, scoreVerdict, titleFromUrl, cleanUrl,
+  byRecPriority, localizeRec, overviewFrom, pickTopRecommendations, promptDeliverable, rankingFrom, scoreVerdict, titleFromUrl, cleanUrl,
   domainMatches, buildCandidates, type BrandLike, type PromptContext, type RecCategory, type RecData, type SiteCheckResult,
 } from '@askmetry/core';
 import { toLang, type Lang } from '@askmetry/core/present';
@@ -204,7 +204,7 @@ const UNKNOWN_MODEL = new Set(['google', 'mock', 'test']);
 export function reportRecs(recs: RecInput[], ctx: PromptContext, lang: Lang): ReportRec[] {
   return recs
     .filter((r) => r.active && r.status !== 'dismissed')
-    .sort((a, b) => Number(b.priority) - Number(a.priority) || b.impact - a.impact || a.effort - b.effort || a.title.localeCompare(b.title))
+    .sort(byRecPriority)
     .map((r) => {
       const l = localizeRec(r, lang);
       const cat = categoryOf(r.type);

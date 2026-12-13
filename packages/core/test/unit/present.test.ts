@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildClaudePrompt, CATEGORIES, categoryOf, categoryText, cleanForeign, effortText, engineName, impactText, isLikelyCompetitor, localizeRec, promptDeliverable,
-  recMetricLabels, scoreVerdict, type PromptContext, type RecLike,
+  recMetricLabels, scoreLevel, scoreVerdict, type PromptContext, type RecLike,
 } from '../../src/recommend/present.ts';
 import { escapeAnswer } from '../../src/analyze.ts';
-import { keyInsightFrom, pickTopRecommendations, type Overview } from '../../src/recommend/brief.ts';
+import { byRecPriority, firstTopRecommendation, keyInsightFrom, pickTopRecommendations, type Overview } from '../../src/recommend/brief.ts';
 
 const ctx: PromptContext = {
   brand: { name: 'Paylindo', description: 'Vergleichsportal für Kartenterminals', domains: ['paylindo.de'] },
@@ -93,6 +93,9 @@ describe('Kategorien und Texte', () => {
     expect([0, 9, 10, 29, 30, 59, 60, 100].map((p) => scoreVerdict(p).label)).toEqual(
       ['Kaum sichtbar', 'Kaum sichtbar', 'Selten sichtbar', 'Selten sichtbar', 'Gut sichtbar', 'Gut sichtbar', 'Sehr präsent', 'Sehr präsent']);
     expect(scoreVerdict(5).tone).toBe('red');
+    // eine Quelle für die Schwellen: Stufe 0–3 (Check-Seite leitet daraus ihre Rahmung ab)
+    expect([0, 9, 10, 29, 30, 59, 60, 100, Number.NaN].map(scoreLevel)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 0]);
+    expect([5, 20, 40, 80].map((p) => scoreVerdict(p).tone)).toEqual(['red', 'amber', 'green', 'green']);
   });
   it('Wettbewerber-Heuristik', () => {
     expect(isLikelyCompetitor('Visa')).toBe(false);
@@ -316,5 +319,21 @@ describe('recMetricLabels', () => {
     expect(recMetricLabels({ type: 'content_gap', evidence: {} }, 'Paylindo', 'en')!.denLabel).toBe('answers to the affected questions');
     expect(recMetricLabels({ type: 'sentiment', evidence: {} }, 'Paylindo')!.label).toBe('Negative Nennungen von Paylindo');
     expect(recMetricLabels({ type: 'technical', evidence: {} }, 'Paylindo', 'en')).toBeNull();
+  });
+});
+
+describe('firstTopRecommendation (erste Maßnahme in PDF und Berichtsmail)', () => {
+  const rec = (title: string, type: string, priority: number, extra: Partial<{ impact: number; effort: number; active: boolean; status: string }> = {}) =>
+    ({ title, type, priority, impact: 2, effort: 2, active: true, status: 'open', ...extra });
+  it('überspringt erledigte, ausgeblendete und inaktive Maßnahmen', () => {
+    const rows = [rec('Erledigt', 'outreach', 9, { status: 'done' }), rec('Ausgeblendet', 'outreach', 8, { status: 'dismissed' }), rec('Inaktiv', 'outreach', 7, { active: false }), rec('Offen', 'content_gap', 3), rec('In Arbeit', 'technical', 5, { status: 'in_progress' })];
+    expect(firstTopRecommendation(rows)?.title).toBe('In Arbeit');
+    expect(firstTopRecommendation([rows[0], rows[1], rows[2]])).toBeNull();
+    expect(firstTopRecommendation([])).toBeNull();
+  });
+  it('bei gleicher Priorität: mehr Wirkung, dann weniger Aufwand, dann Titel – wie die Reihenfolge im Bericht', () => {
+    const rows = [rec('B', 'outreach', 5), rec('A', 'outreach', 5), rec('Stark', 'outreach', 5, { impact: 3 }), rec('Leicht', 'outreach', 5, { effort: 1 })];
+    expect([...rows].sort(byRecPriority).map((r) => r.title)).toEqual(['Stark', 'Leicht', 'A', 'B']);
+    expect(firstTopRecommendation(rows)?.title).toBe('Stark');
   });
 });

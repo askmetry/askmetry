@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkTokenFromNext, safeNext } from './safe-next';
+import { checkTokenFromNext, purchaseFromNext, safeNext } from './safe-next';
 
 describe('safeNext', () => {
   it('erlaubt interne Pfade mit Query', () => {
@@ -26,5 +26,16 @@ describe('checkTokenFromNext', () => {
     expect(checkTokenFromNext(`/check/${tok}`)).toBe(tok);
     expect(checkTokenFromNext('/kaufen?check=x')).toBeNull();
     expect(checkTokenFromNext(null)).toBeNull();
+  });
+});
+
+describe('purchaseFromNext', () => {
+  const token = 'NWvhSyuymK-D6JkjY5r6OHGL74hBFoibIPnxcyQ3ys8';
+  it('erkennt die Kaufstrecke samt Stufe und Check', () => {
+    expect(purchaseFromNext(`/kaufen?tier=compact&check=${token}`)).toEqual({ tier: 'compact', kind: 'initial', checkToken: token });
+    expect(purchaseFromNext('/kaufen?tier=strategy&workspace=firma&kind=remeasure')).toEqual({ tier: 'strategy', kind: 'remeasure', checkToken: null });
+  });
+  it('alles andere ist kein Kauf', () => {
+    for (const next of [null, '/w', `/check/${token}`, '/kaufen', '/kaufen?tier=gratis', '/kaufen/x?tier=compact']) expect(purchaseFromNext(next)).toBeNull();
   });
 });

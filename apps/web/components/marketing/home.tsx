@@ -5,20 +5,22 @@ import { getI18n } from '@/lib/i18n/server';
 import { CheckForm } from './check-form';
 import { formatEuro } from './format';
 import { MeasureCard, MeasureKinds } from './measure-example';
-import { MeasuresPreview, OverviewPreview } from './report-preview';
+import { OverviewPreview } from './report-preview';
+import { MARKET_SOURCE, MARKET_STATS, statLabel } from '@/lib/hosted/market-stats';
 import { SiteFooter, GITHUB_URL } from './site-footer';
+import { SampleReportLink } from '@/components/check/sample-report';
 import { SiteHeader } from './site-header';
 
 function Section({ id, title, sub, children, className = '' }: { id?: string; title: string; sub?: string; children: ReactNode; className?: string }) {
   const hid = id ? `${id}-titel` : undefined;
   return (
-    <section id={id} aria-labelledby={hid} className={`scroll-mt-20 py-16 sm:py-24 ${className}`}>
+    <section id={id} aria-labelledby={hid} className={`scroll-mt-20 py-10 ${className}`}>
       <div className="mx-auto max-w-[1120px] px-4 sm:px-6">
         <div className="max-w-2xl">
           <h2 id={hid} className="text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-[2.125rem]">{title}</h2>
           {sub && <p className="mt-3 text-lg text-muted">{sub}</p>}
         </div>
-        <div className="mt-10 sm:mt-12">{children}</div>
+        <div className="mt-7 sm:mt-8">{children}</div>
       </div>
     </section>
   );
@@ -68,7 +70,7 @@ export async function MarketingHome({ signedIn }: { signedIn: boolean }) {
         {/* Hero: was es ist, was es kostet, wie man anfängt */}
         <section aria-labelledby="hero-titel" className="relative overflow-hidden">
           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(60%_60%_at_70%_0%,var(--accent-soft),transparent)]" />
-          <div className="mx-auto grid max-w-[1120px] items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pt-20 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:pb-24">
+          <div className="mx-auto grid max-w-[1120px] items-center gap-12 px-4 pb-10 pt-10 sm:px-6 sm:pt-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:pb-12">
             <div>
               <p className="text-sm font-medium text-accent">{t.hero.eyebrow}</p>
               <h1 id="hero-titel" className="mt-3 text-[2.25rem] font-semibold leading-[1.08] tracking-[-0.025em] text-balance sm:text-[3.25rem]">{t.hero.title}</h1>
@@ -81,13 +83,40 @@ export async function MarketingHome({ signedIn }: { signedIn: boolean }) {
             </div>
             <div className="lg:pl-4"><OverviewPreview t={t} pct={pct} /></div>
           </div>
+          {/* Warum jetzt: eine belegte Zahl direkt unter dem Hero (Zahl, Satz und Quelle aus market-stats.ts) */}
+          <div className="mx-auto max-w-[1120px] px-4 pb-10 sm:px-6">
+            <p className="flex flex-col gap-x-4 gap-y-2 rounded-2xl bg-card px-5 py-4 shadow-card sm:flex-row sm:items-center sm:px-6" data-testid="hero-stat">
+              <span className="shrink-0 text-[2rem] font-semibold leading-none tracking-tight tabular-nums text-accent">{statLabel(MARKET_STATS.aiChat, locale)}</span>
+              <span className="text-[15px]">
+                {MARKET_STATS.aiChat.sentence[locale]}{' '}
+                <a href={MARKET_SOURCE.url} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-[13px] text-muted underline decoration-border underline-offset-2 hover:text-fg">
+                  {t.hero.statSource}: {MARKET_SOURCE.short[locale]}
+                </a>
+              </span>
+            </p>
+          </div>
         </section>
 
-        {/* Maßnahmen: was der Kunde konkret bekommt */}
+        {/* Maßnahmen: was der Kunde konkret bekommt – samt Liste, was im Bericht steht */}
         <Section id="massnahmen" title={t.measure.title} sub={t.measure.sub} className="bg-card">
           <div className="grid items-start gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
             <MeasureKinds t={t} />
             <MeasureCard t={t} />
+          </div>
+          <div id="bericht" className="mt-8 scroll-mt-20 border-t border-border pt-7">
+            <h3 className="text-xl font-semibold tracking-tight">{t.measure.reportTitle}</h3>
+            <p className="mt-1 max-w-2xl text-muted">{t.measure.reportSub}</p>
+            <ul className="mt-6 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+              {t.get.items.map((it) => (
+                <li key={it.title} className="flex gap-3">
+                  <Check className="text-accent" />
+                  <div>
+                    <p className="font-semibold">{it.title}</p>
+                    <p className="mt-1 text-[15px] text-muted">{it.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         </Section>
 
@@ -143,31 +172,13 @@ export async function MarketingHome({ signedIn }: { signedIn: boolean }) {
           </ol>
         </Section>
 
-        {/* Was du bekommst */}
-        <Section title={t.get.title} sub={t.get.sub} id="bericht" className="bg-card">
-          <div className="grid items-start gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
-            <ul className="space-y-6">
-              {t.get.items.map((it) => (
-                <li key={it.title} className="flex gap-3.5">
-                  <Check className="text-accent" />
-                  <div>
-                    <h3 className="text-lg font-semibold">{it.title}</h3>
-                    <p className="mt-1 text-muted">{it.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <MeasuresPreview t={t} onCard />
-          </div>
-        </Section>
-
         {/* Preise */}
         <Section id="preise" title={t.pricing.title} sub={t.pricing.sub}>
           <div className="grid items-center gap-5 md:grid-cols-[1fr_1.2fr]">
             {tiers.map((tier) => (
               <article key={tier.key} aria-labelledby={`tier-${tier.key}`}
                 className={tier.featured
-                  ? 'relative order-first flex flex-col rounded-3xl bg-card p-6 shadow-card ring-2 ring-accent sm:p-9 md:order-none'
+                  ? 'relative order-first flex flex-col rounded-3xl bg-card p-6 shadow-card ring-2 ring-accent sm:p-8 md:order-none'
                   : 'relative flex flex-col rounded-3xl bg-card/60 p-6 ring-1 ring-border sm:p-7'}>
                 {tier.featured && (
                   <span className="absolute -top-3.5 left-6 inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-fg shadow-card sm:left-9">
@@ -197,12 +208,12 @@ export async function MarketingHome({ signedIn }: { signedIn: boolean }) {
                 <ul className={`flex-1 space-y-2.5 ${tier.highlight ? 'mt-4' : 'mt-6 text-[15px]'}`}>
                   {tier.d.features.map((x) => <li key={x} className="flex gap-2.5"><Check />{x}</li>)}
                 </ul>
-                <a href="#start" className={`btn mt-8 justify-center ${tier.featured ? 'btn-primary h-12 text-base font-semibold' : 'h-11 text-[15px]'}`}>{t.pricing.cta}</a>
+                <a href="#start" className={`btn mt-6 justify-center ${tier.featured ? 'btn-primary h-12 text-base font-semibold' : 'h-11 text-[15px]'}`}>{t.pricing.cta}</a>
               </article>
             ))}
           </div>
 
-          <div className="mt-5 flex flex-col gap-2 rounded-3xl bg-card p-6 shadow-card sm:flex-row sm:items-center sm:gap-6 sm:p-8">
+          <div className="mt-5 flex flex-col gap-2 rounded-3xl bg-card p-6 shadow-card sm:flex-row sm:items-center sm:gap-6 sm:p-6">
             <div className="flex items-center gap-3">
               <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5" /></svg>
@@ -212,7 +223,7 @@ export async function MarketingHome({ signedIn }: { signedIn: boolean }) {
             <p className="text-muted sm:flex-1">{t.pricing.remeasure.text(price.reCompact, price.reStrategy)}</p>
           </div>
 
-          <div className="mt-10">
+          <div className="mt-8">
             <h3 className="text-lg font-semibold">{t.pricing.compare.title}</h3>
             <dl className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border">
               {[
@@ -228,12 +239,13 @@ export async function MarketingHome({ signedIn }: { signedIn: boolean }) {
             </dl>
             <p className="mt-3 max-w-3xl text-sm text-muted">{t.pricing.compare.note} {t.pricing.compare.source}</p>
           </div>
-          <p className="mt-8 text-sm text-muted">{t.pricing.legal} {t.pricing.ctaNote}</p>
+          <p className="mt-6 text-sm text-muted">{t.pricing.legal} {t.pricing.ctaNote}</p>
+          <p className="mt-2 text-sm"><SampleReportLink source="home" /></p>
         </Section>
 
         {/* Ehrlich gemessen */}
         <Section id="methode" title={t.honest.title} sub={t.honest.sub} className="bg-card">
-          <div className="grid gap-x-10 gap-y-9 md:grid-cols-2">
+          <div className="grid gap-x-10 gap-y-7 md:grid-cols-2">
             {t.honest.points.map((p, i) => (
               <div key={p.title} className="flex gap-4">
                 <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-subtle text-muted">
@@ -253,21 +265,21 @@ export async function MarketingHome({ signedIn }: { signedIn: boolean }) {
               </div>
             ))}
           </div>
-          <p className="mt-10 text-sm text-muted">{t.honest.notYet}</p>
+          <p className="mt-6 text-sm text-muted">{t.honest.notYet}</p>
         </Section>
 
         {/* Gehostet in Deutschland · Open Source */}
-        <section aria-labelledby="vertrauen-titel" className="pb-16 sm:pb-24">
+        <section aria-labelledby="vertrauen-titel" className="py-10">
           <div className="mx-auto max-w-[1120px] px-4 sm:px-6">
             <h2 id="vertrauen-titel" className="sr-only">{t.trust.title}</h2>
             <div className="grid gap-5 md:grid-cols-2">
-              <div className="rounded-3xl bg-card p-6 shadow-card sm:p-8">
+              <div className="rounded-3xl bg-card p-6 shadow-card sm:p-7">
                 <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden fill="none" stroke="var(--fg)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="7" rx="2" /><rect x="3" y="13" width="18" height="7" rx="2" /><path d="M7 7.5h.01M7 16.5h.01" /></svg>
                 <h3 className="mt-3 text-lg font-semibold">{t.trust.hosting.title}</h3>
                 <p className="mt-2 text-muted">{t.trust.hosting.text}</p>
                 <a href="/avv" className="mt-4 inline-block text-sm font-medium text-accent hover:underline">{t.trust.hosting.avv} →</a>
               </div>
-              <div className="rounded-3xl bg-card p-6 shadow-card sm:p-8">
+              <div className="rounded-3xl bg-card p-6 shadow-card sm:p-7">
                 <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden fill="none" stroke="var(--fg)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" /></svg>
                 <h3 className="mt-3 text-lg font-semibold">{t.trust.oss.title}</h3>
                 <p className="mt-2 text-muted">{t.trust.oss.text}</p>
@@ -279,10 +291,11 @@ export async function MarketingHome({ signedIn }: { signedIn: boolean }) {
 
         {/* FAQ */}
         <Section id="faq" title={t.faq.title} className="bg-card">
-          <div className="max-w-3xl divide-y divide-border border-y border-border">
+          {/* ab lg zwei Spalten (hält die Seite kurz); jede Frage klappt für sich auf */}
+          <div className="grid items-start gap-x-12 border-t border-border lg:grid-cols-2">
             {t.faq.items.map((it) => (
-              <details key={it.q} className="group py-1">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-4 text-lg font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+              <details key={it.q} className="group border-b border-border py-0.5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-3 text-lg font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
                   <h3>{it.q}</h3>
                   <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-subtle text-muted transition group-open:rotate-45">+</span>
                 </summary>
@@ -293,12 +306,12 @@ export async function MarketingHome({ signedIn }: { signedIn: boolean }) {
         </Section>
 
         {/* Abschluss */}
-        <section id="start" aria-labelledby="start-titel" className="scroll-mt-20 py-16 sm:py-24">
+        <section id="start" aria-labelledby="start-titel" className="scroll-mt-20 py-10">
           <div className="mx-auto max-w-[1120px] px-4 sm:px-6">
-            <div className="mx-auto max-w-2xl rounded-[2rem] bg-card px-5 py-10 text-center shadow-card sm:px-12 sm:py-14">
+            <div className="mx-auto max-w-2xl rounded-[2rem] bg-card px-5 py-8 text-center shadow-card sm:px-12 sm:py-10">
               <h2 id="start-titel" className="text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-[2.125rem]">{t.final.title}</h2>
               <p className="mt-3 text-lg text-muted">{t.final.sub}</p>
-              <div className="mt-8 text-left"><CheckForm id="url-final" size="md" tone="onCard" /></div>
+              <div className="mt-8 text-left"><CheckForm id="url-final" size="md" tone="onCard" hint={false} /></div>
               <p className="mt-5 text-sm text-muted">{t.hero.priceLine(from)}</p>
             </div>
           </div>

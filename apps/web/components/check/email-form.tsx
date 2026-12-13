@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useState, type ReactNode } from 'react';
 import { submitEmail, type CheckEmailState } from '@/lib/actions/check';
 import { useI18n } from '@/lib/i18n/client';
 import { Turnstile } from './turnstile';
@@ -17,12 +17,20 @@ function ConsentBox({ id }: { id: string }) {
 }
 
 /**
- * Optional während der Check läuft: „Ergebnis auch per Mail?“. Sperrt nichts.
+ * Optional während der Check läuft („Ergebnis auch per Mail?“) und auf der fertigen Ergebnisseite („Ergebnis per Mail sichern“). Sperrt nichts.
  * Absenden schickt die Bestätigungsmail; nach dem Klick auf den Link geht die Fertig-Mail raus. Mit Häkchen zusätzlich
  * einmalig eine Erinnerung 24 h nach dem Ergebnis (nur ohne Kauf) – ebenfalls nur an die bestätigte Adresse.
  * `sentTo` = maskierte Adresse, wenn schon eine Mail rausging (Seite neu geladen); `confirmed` = Adresse bestätigt.
  */
-export function CheckNotifyForm({ token, siteKey, sentTo, confirmed, consent }: { token: string; siteKey: string | null; sentTo: string | null; confirmed: boolean; consent: boolean }) {
+export function CheckNotifyForm({ token, siteKey, sentTo, confirmed, consent, submitLabel, extra, ready = false }: {
+  token: string; siteKey: string | null; sentTo: string | null; confirmed: boolean; consent: boolean;
+  /** Beschriftung des Absende-Knopfs (fertige Ergebnisseite: „Link schicken“) */
+  submitLabel?: string;
+  /** zweiter Knopf neben dem Absenden (fertige Ergebnisseite: „Link kopieren“) */
+  extra?: ReactNode;
+  /** der Check ist schon fertig: Hinweis nach dem Absenden verspricht den Link zum Ergebnis (nicht „sobald er fertig ist“) */
+  ready?: boolean;
+}) {
   const { t, locale } = useI18n();
   const m = t.check.notify;
   const [state, run, pending] = useActionState<CheckEmailState, FormData>(submitEmail, null);
@@ -57,7 +65,7 @@ export function CheckNotifyForm({ token, siteKey, sentTo, confirmed, consent }: 
   if (!editing) {
     return (
       <div className="space-y-2" data-testid="check-email-sent" aria-live="polite">
-        <p className="text-sm">{m.sent(state?.ok && email ? email : sentTo ?? email)}</p>
+        <p className="text-sm">{(ready ? t.check.save.sent : m.sent)(state?.ok && email ? email : sentTo ?? email)}</p>
         {sends > 1 && state?.ok && <p className="text-sm text-good">{m.resent}</p>}
         {consentLine}
         <form action={run} className="flex flex-wrap items-center gap-3">
@@ -68,6 +76,7 @@ export function CheckNotifyForm({ token, siteKey, sentTo, confirmed, consent }: 
           {siteKey && email && <div className="basis-full"><Turnstile siteKey={siteKey} locale={locale} resetKey={resetKey} onToken={setCaptcha} appearance="interaction-only" /></div>}
           {email && <button type="submit" className="btn btn-sm" disabled={pending || waitCaptcha}>{pending ? m.busy : m.resend}</button>}
           <button type="button" className="text-sm text-accent hover:underline" onClick={() => setEditing(true)}>{email ? m.otherAddress : m.resend}</button>
+          {extra}
         </form>
         {error && <p role="alert" className="text-sm text-bad">{error}</p>}
       </div>
@@ -85,7 +94,8 @@ export function CheckNotifyForm({ token, siteKey, sentTo, confirmed, consent }: 
       <div className="flex flex-col gap-2 sm:flex-row">
         <input className="input min-w-0 flex-1" id="check-email" name="email" type="email" required autoComplete="email" inputMode="email"
           placeholder={m.placeholder} defaultValue={email} aria-invalid={!!error || undefined} aria-describedby={error ? 'check-email-error' : 'check-email-privacy'} />
-        <button type="submit" className="btn justify-center" disabled={pending || waitCaptcha}>{pending ? m.busy : m.submit}</button>
+        <button type="submit" className="btn justify-center" disabled={pending || waitCaptcha}>{pending ? m.busy : submitLabel ?? m.submit}</button>
+        {extra}
       </div>
       <ConsentBox id="check-consent" />
       {siteKey && <Turnstile siteKey={siteKey} locale={locale} resetKey={resetKey} onToken={setCaptcha} appearance="interaction-only" />}

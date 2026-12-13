@@ -226,13 +226,26 @@ export function AskmetryMark({ size = 16 }: { size?: number }) {
   );
 }
 
-export function Cover({ m }: { m: ReportModel }) {
+/**
+ * Vermerk oben auf jeder Seite (fixed), z. B. „Beispiel · erfundene Marke und Zahlen“ für den Beispielbericht der Website.
+ * Teil des Dokuments, nicht nachträglich aufgestempelt – so kann keine Seite ohne ihn entstehen.
+ */
+function PageMark({ text }: { text: string }) {
+  return (
+    <View fixed style={{ position: 'absolute', top: 9, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center' }}>
+      <T style={{ fontSize: 7.5, fontWeight: 600, lineHeight: 1.2, color: '#9a3412', backgroundColor: '#ffedd5', borderRadius: 7, paddingVertical: 2.5, paddingHorizontal: 9, letterSpacing: 0.3 }}>{text}</T>
+    </View>
+  );
+}
+
+export function Cover({ m, mark }: { m: ReportModel; mark?: string }) {
   const f = fmt(m.lang);
   const L = labels(m.lang);
   const tier = tierLabel(m.tier, m.kind, m.lang);
   const note = scopeNote(m);
   return (
     <Page size="A4" style={[S.page, { paddingTop: 72, paddingBottom: 56 }]}>
+      {mark && <PageMark text={mark} />}
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <AskmetryMark size={18} />
         <T style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.2, marginLeft: 6 }}>Askmetry</T>
@@ -756,15 +769,16 @@ export function Appendix({ m }: { m: ReportModel }) {
   );
 }
 
-export function ReportDocument({ m: raw, pageNumbers = true }: { m: ReportModel; pageNumbers?: boolean }) {
+export function ReportDocument({ m: raw, pageNumbers = true, mark }: { m: ReportModel; pageNumbers?: boolean; mark?: string }) {
   const m: ReportModel = { ...raw, brand: { ...raw.brand, name: clean(raw.brand.name) } };
   const f = fmt(m.lang);
   const L = labels(m.lang);
   const tier = tierLabel(m.tier, m.kind, m.lang);
   return (
     <Document title={`${m.brand.name} – ${tier}`} author="Askmetry" subject={tier} creator="Askmetry" producer="Askmetry" language={m.lang === 'en' ? 'en' : 'de'}>
-      <Cover m={m} />
+      <Cover m={m} mark={mark} />
       <Page size="A4" style={S.page} wrap>
+        {mark && <PageMark text={mark} />}
         <View style={S.header} fixed>
           <T style={S.hf}>{clean(m.brand.name)} · {tier}</T>
           <T style={S.hf}>{f.date(m.date)}</T>
@@ -789,26 +803,31 @@ export function ReportDocument({ m: raw, pageNumbers = true }: { m: ReportModel;
   );
 }
 
+export interface RenderOptions {
+  /** Vermerk auf jeder Seite (Beispielbericht: „Beispiel · erfundene Marke und Zahlen“) */
+  mark?: string;
+}
+
 /** Bericht als PDF-Buffer rendern. */
-export async function renderModelPdf(m: ReportModel): Promise<Buffer> {
+export async function renderModelPdf(m: ReportModel, opts: RenderOptions = {}): Promise<Buffer> {
   registerFonts();
   try {
-    return await renderPages(m);
+    return await renderPages(m, opts);
   } catch (e) {
     // Ein kaputtes Logo darf den Bericht nicht verhindern: dann ohne Logos (Initialen)
     if (!Object.keys(m.logos ?? {}).length) throw e;
     console.warn(`[report] PDF ohne Logos gerendert: ${String((e as Error)?.message ?? e)}`);
-    return renderPages({ ...m, logos: {} });
+    return renderPages({ ...m, logos: {} }, opts);
   }
 }
 
-async function renderPages(m: ReportModel): Promise<Buffer> {
+async function renderPages(m: ReportModel, opts: RenderOptions): Promise<Buffer> {
   try {
-    return await renderToBuffer(<ReportDocument m={m} />);
+    return await renderToBuffer(<ReportDocument m={m} mark={opts.mark} />);
   } catch (e) {
     // Bekannter Layout-Fehler von react-pdf mit dynamischen Seitenzahlen („unsupported number“) – lieber ohne Seitenzahlen als gar kein PDF
     if (!/unsupported number/i.test(String((e as Error)?.message))) throw e;
     console.warn('[report] PDF ohne Seitenzahlen gerendert (react-pdf: unsupported number)');
-    return renderToBuffer(<ReportDocument m={m} pageNumbers={false} />);
+    return renderToBuffer(<ReportDocument m={m} pageNumbers={false} mark={opts.mark} />);
   }
 }

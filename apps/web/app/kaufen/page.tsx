@@ -2,12 +2,12 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { and, eq } from 'drizzle-orm';
 import { brand, db } from '@askmetry/db';
-import { BuyForm } from '@/components/buy-form';
+import { BuyForm, ChangeEmailButton } from '@/components/buy-form';
 import { formatEuro } from '@/components/marketing/format';
 import { PublicShell } from '@/components/public-shell';
 import { priceInfo } from '@/lib/billing/price';
 import { signupUrl } from '@/lib/billing/form';
-import { getCheckView, trackCheckoutOpened } from '@/lib/hosted/data';
+import { getCheckView, trackBuyClick, trackCheckoutOpened } from '@/lib/hosted/data';
 import { isHosted, reportStatuses } from '@/lib/hosted/server';
 import { getI18n, getT } from '@/lib/i18n/server';
 import { getSession, requireWorkspace } from '@/lib/session';
@@ -34,7 +34,11 @@ export default async function BuyPage({ searchParams }: { searchParams: SP }) {
   if (!valid) return <Invalid text={b.invalid.text} />;
 
   const self = `/kaufen?${new URLSearchParams({ tier, ...(checkToken ? { check: checkToken } : { workspace: slug }), ...(kind === 'remeasure' ? { kind } : {}) })}`;
-  if (!(await getSession())) redirect(signupUrl(self));
+  // Funnel: Klick auf eine Kaufkarte der Ergebnisseite (`von=karte` steht nur in deren Links; `self` trägt ihn nicht weiter,
+  // der Klick zählt also einmal – auch wenn es danach erst zur Registrierung geht)
+  if (checkToken && one(sp.von) === 'karte') await trackBuyClick(checkToken, { source: 'card', tier }).catch(() => {});
+  const session = await getSession();
+  if (!session) redirect(signupUrl(self));
 
   let brandName: string | null = null;
   let back: { href: string; label: string };
@@ -90,6 +94,13 @@ export default async function BuyPage({ searchParams }: { searchParams: SP }) {
             {p.listCents && <span className="text-xs font-medium text-good">{b.betaPrice}</span>}
           </p>
           <p className="mb-5 mt-0.5 text-[13px] text-muted">{b.net}</p>
+          {/* Lieferadresse = Konto-Adresse; beim Kauf evtl. noch unbestätigt, deshalb deutlich zeigen (Tippfehler!) */}
+          <div className="mb-5 rounded-xl bg-subtle/70 px-4 py-3 text-[15px]" data-testid="buy-email">
+            <p className="[overflow-wrap:anywhere]">{b.sendTo} <strong className="font-semibold">{session.user.email}</strong>.</p>
+            {/* nur beim Kauf aus einem Check: ein neues Konto hätte keinen Zugriff auf einen bestehenden Arbeitsbereich (Nachmessung) */}
+            {checkToken && <ChangeEmailButton next={self} label={b.changeEmail} failed={b.changeEmailFailed} />}
+            {!session.user.emailVerified && <p className="mt-1 text-[13px] text-muted" data-testid="buy-email-unverified">{b.unverified}</p>}
+          </div>
           <BuyForm tier={tier} kind={kind} checkToken={checkToken || undefined} workspaceSlug={slug || undefined} />
         </aside>
       </div>

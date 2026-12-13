@@ -80,6 +80,14 @@ const check = {
     empty: 'Keine KI-Antwort auf diese Frage',
     simulated: 'Testmodus: Die Antworten sind simuliert.',
   },
+  /** Seite hinter dem Link der Bestätigungsmail: bestätigt wird erst per Knopf */
+  confirm: {
+    metaTitle: 'E-Mail bestätigen',
+    title: 'E-Mail-Adresse bestätigen',
+    text: (email: string) => `Bestätige mit einem Klick, dass ${email} deine Adresse ist – dann schicken wir dir das Ergebnis dorthin.`,
+    textNoEmail: 'Bestätige mit einem Klick deine Adresse – dann schicken wir dir das Ergebnis dorthin.',
+    submit: 'E-Mail bestätigen',
+  },
   verify: {
     ok: 'Danke, deine E-Mail ist bestätigt. Wir schicken dir das Ergebnis, sobald es fertig ist.',
     okReady: 'Danke, deine E-Mail ist bestätigt. Das Ergebnis siehst du hier – den Link schicken wir dir auch per Mail.',
@@ -109,32 +117,104 @@ const check = {
     contact: 'Schreib uns',
   },
   teaser: {
-    sample: 'Stichprobe',
     simulated: 'Simuliert',
     simulatedNote: 'Testmodus: Diese Antworten sind simuliert und stammen nicht von echten KIs. Die Zahlen sagen nichts über deine Sichtbarkeit.',
     sampleFrom: (date: string) => `Stichprobe vom ${date}`,
-    title: (brand: string) => `So sichtbar ist ${brand} in KI-Antworten`,
+    /** Überschrift der Ergebnisseite je Score-Band (lib/hosted/teaser scoreBand) */
+    headline: {
+      none: (brand: string) => `Erster Blick auf ${brand} in KI-Antworten`,
+      zero: (brand: string) => `Die KIs nennen ${brand} bisher nicht.`,
+      low: (brand: string) => `${brand} kommt in KI-Antworten kaum vor.`,
+      mid: (brand: string) => `${brand} wird genannt – aber oft sind andere vorn.`,
+      /** 30–59 ohne Lücke und ohne genannten Wettbewerber: „andere vorn“ wäre nicht belegt */
+      midNeutral: (brand: string) => `${brand} wird in KI-Antworten genannt.`,
+      high: (brand: string) => `${brand} ist in dieser Stichprobe gut vertreten.`,
+    },
+    subNamed: (n: number, of: number) => `Genannt in ${n} von ${of} Antworten.`,
+    subZero: (of: number, brand: string) => `In keiner von ${of} Antworten kommt ${brand} vor. Das ist häufig – und lässt sich ändern.`,
+    subGaps: (n: number) => (n === 1 ? 'In 1 Antwort nennen die KIs Wettbewerber, aber nicht dich.' : `In ${n} Antworten nennen die KIs Wettbewerber, aber nicht dich.`),
+    subHigh: (measured: number, reportPrompts: number) => `Das sind ${measured} Fragen – der Bericht prüft, ob das bei allen ${reportPrompts} Fragen und in Claude hält.`,
+    /** große Zeile neben dem Ring im Band 30–59 mit Lücken (statt des Urteilsworts) */
+    gapLine: (n: number, of: number) => `In ${n} von ${of} Antworten fehlst du.`,
+    topCompetitor: (name: string, n: number, prompts: number) => `Meistgenannter Wettbewerber: ${name} (bei ${n} von ${prompts} Fragen).`,
     score: 'KI-Sichtbarkeit',
     approx: 'ca.',
     of100: 'von 100',
     scoreHint: 'Anteil der KI-Antworten, in denen deine Marke vorkommt – dieselbe Kennzahl wie im Bericht. Hier aus einer kleinen Stichprobe, deshalb grob gerundet und mit Spanne.',
-    namedIn: (n: number, of: number) => `Genannt in ${n} von ${of} KI-Antworten.`,
-    range: (low: number, high: number) => `Wahrscheinlich zwischen ${low} und ${high} von 100.`,
+    range: (low: number, high: number) => `Stichprobe · wahrscheinlich zwischen ${low} und ${high} von 100.`,
+    rangeSimulated: (low: number, high: number) => `Simuliert · rechnerisch zwischen ${low} und ${high} von 100.`,
     tooFew: 'Für einen belastbaren Wert sind das zu wenige Antworten – der Bericht misst gründlicher.',
-    caveat: (prompts: number, reportPrompts: number, reps: number, engines: number) =>
-      `Erste Stichprobe aus ${prompts} Fragen. Der Strategiebericht stellt ${reportPrompts} Fragen je ${reps}× in ${engines} KI-Suchen, auch allgemeinere Fragen und Claude – dort kann der Wert deutlich niedriger ausfallen.`,
-    noneNamed: 'Noch nennt dich keine der KIs – das ist häufig und lässt sich ändern.',
+    /** Anhang an den Methodentext (stand früher im Kopf): `reps` = Wiederholungen je Frage im Bericht */
+    caveat: (reps: number) => `Der Bericht stellt mehr Fragen, jede ${reps}×, auch in Claude – der Wert kann dort niedriger ausfallen.`,
     recsFound: (n: number) => (n === 1 ? '1 Verbesserungsmaßnahme gefunden' : `${n} Verbesserungsmaßnahmen gefunden`),
     recsNone: 'In dieser Stichprobe haben wir keine Maßnahmen gefunden. Der Bericht misst gründlicher.',
     free: 'Eine davon zum Ausprobieren',
     steps: 'So gehst du vor',
-    locked: (n: number) => `+ ${n} weitere ${n === 1 ? 'Maßnahme' : 'Maßnahmen'} im Bericht`,
-    lockedText: 'Jede mit Begründung, Schritt-für-Schritt-Anleitung und fertigen Prompts – im Strategiebericht als 30-Tage-Plan.',
-    lockedCta: 'Bericht ansehen',
     method: 'So ist diese Zahl entstanden',
     // engines: die KI-Suchen, die in diesem Check wirklich geantwortet haben (ältere Checks: ohne Perplexity)
     methodText: (prompts: number, engines: string, chatgpt: number | null, responses: number) =>
       `Wir haben ${prompts} typische Kundenfragen je einmal an ${engines} gestellt${chatgpt ? `, die ersten ${chatgpt} auch an ChatGPT` : ''} – zusammen ${responses} Antworten. Fragen, die deinen Markennamen enthalten, messen wir hier nicht, Claude fragen wir erst im Bericht. KI-Antworten schwanken von Mal zu Mal; die Spanne zeigt, wie unsicher eine so kleine Stichprobe ist.`,
+  },
+  /** „Warum das zählt“: Zahlen, Sätze und Quelle stehen in lib/hosted/market-stats.ts */
+  why: {
+    title: 'Warum das zählt',
+    closing: 'Wer in KI-Antworten nicht genannt wird, kommt bei diesen Suchen nicht vor.',
+    sourceNewTab: '(öffnet in neuem Tab)',
+  },
+  /** „Ergebnis per Mail sichern“ auf der fertigen Ergebnisseite (Formular und Einwilligung wie notify) */
+  save: {
+    title: 'Ergebnis per Mail sichern',
+    text: 'Wir schicken dir den Link zu dieser Seite – praktisch zum Weiterleiten an Chef oder Agentur. Freiwillig.',
+    submit: 'Link schicken',
+    copy: 'Link kopieren',
+    /** nach dem Absenden auf der fertigen Seite (in der Warteansicht gilt notify.sent) */
+    sent: (email: string) => `Bitte bestätige kurz den Link, den wir an ${email} geschickt haben – dann schicken wir dir den Link zum Ergebnis.`,
+  },
+  /** Gesperrte Berichtsvorschau: nur Zahlen aus dem Check, nie Titel oder Texte gesperrter Inhalte */
+  preview: {
+    title: 'Das steht in deinem Bericht',
+    sub: 'Aus deinem Check wissen wir schon, was drinsteht – freigeschaltet wird es mit dem Bericht.',
+    locked: 'Im Bericht',
+    more: (n: number) => (n === 1 ? '1 weitere Maßnahme' : `${n} weitere Maßnahmen`),
+    moreRest: 'jede mit Begründung, Schritten und fertigen Prompts',
+    competitors: 'Vergleich mit deinen Wettbewerbern',
+    competitorsRest: (compact: number, strategy: number) => `wer wie oft genannt wird, je KI-Suche (bis zu ${compact} in der Standortbestimmung, bis zu ${strategy} im Strategiebericht)`,
+    sources: 'Die Quellen der KIs',
+    sourcesRest: 'auf welche Websites sich die Antworten stützen und wo du dort fehlst',
+    answers: 'Alle Antworten im Volltext',
+    answersRest: (compact: number, strategy: number) => `bis zu ${compact} in der Standortbestimmung, bis zu ${strategy} im Strategiebericht`,
+    plan: '30-Tage-Plan und PDF',
+    planRest: 'zum Weiterleiten (Plan nur im Strategiebericht)',
+    schemaLabel: 'Schema einer Wettbewerber-Rangliste',
+    schemaYou: 'Du',
+    schemaCaption: 'Schema – die echten Werte stehen im Bericht.',
+    cta: (price: string) => `Bericht freischalten – ab ${price}`,
+    /** Beispielbericht (erfundene Marke): drei Seitenbilder und Link zum PDF */
+    sampleTitle: 'So sieht der Bericht aus',
+    sampleBadge: 'Beispiel · erfundene Marke',
+    samplePages: {
+      overview: { caption: 'Dein Stand', alt: 'Beispielbericht, Seite „Das Wichtigste in Kürze“: KI-Sichtbarkeit der erfundenen Marke Nordwerk mit Einordnung' },
+      comparison: { caption: 'Wer vorn liegt', alt: 'Beispielbericht, Seite mit dem Vergleich: wie oft die KIs Nordwerk und die Anbieter A, B und C nennen' },
+      action: { caption: 'Eine Maßnahme mit Schritten', alt: 'Beispielbericht, Seite mit einer Maßnahme: Eintrag auf einem Vergleichsportal mit Begründung und Schritten' },
+    },
+    sampleSwipe: 'Zum Blättern seitlich wischen',
+    sampleLink: 'Beispielbericht ansehen (PDF)',
+    sampleNewTab: '(öffnet in neuem Tab)',
+  },
+  /** Feste Kaufleiste am unteren Rand der Ergebnisseite */
+  bar: {
+    label: 'Bericht kaufen',
+    text: (n: number, brand: string) => (n === 1 ? `1 Maßnahme für ${brand} gefunden` : `${n} Maßnahmen für ${brand} gefunden`),
+    /** schmale Bildschirme: ohne Markennamen, damit die Leiste einzeilig bleibt */
+    textShort: (n: number) => (n === 1 ? '1 Maßnahme gefunden' : `${n} Maßnahmen gefunden`),
+    textNone: (brand: string) => `Alle Antworten und Quellen für ${brand}`,
+    textNoneShort: 'Alle Antworten und Quellen',
+    cta: (price: string) => `Bericht ab ${price}`,
+  },
+  /** Eingeklappt unter den Kaufoptionen: Fragen und Themen des Berichts */
+  details: {
+    summary: (n: number) => `Die ${n} Fragen deines Berichts ansehen und anpassen (optional)`,
+    topicsTitle: 'Deine Themen (nur Strategiebericht)',
   },
   /** Konkrete Befunde oben im Ergebnis */
   findings: {
@@ -166,7 +246,6 @@ const check = {
   },
   /** Themen des Strategieberichts, vor dem Kauf änderbar */
   topics: {
-    title: 'Deine Themen',
     text: 'Zu jedem Thema formulieren wir weitere Fragen. Höchstens 6.',
     addLabel: 'Neues Thema',
     addPlaceholder: 'z. B. Zeiterfassung',
@@ -208,6 +287,8 @@ const check = {
     compact: 'Standortbestimmung',
     strategy: 'Strategiebericht',
     recommended: 'Empfohlen',
+    recommendedForYou: 'Empfohlen für deinen Stand',
+    reassurance: 'Einmalzahlung · Rechnung mit USt. · kein Abo, keine Verlängerung',
     compactTagline: 'Der kompakte Einstieg: wo du stehst und was du tun kannst.',
     strategyTagline: 'Dein Fahrplan: die wichtigsten Maßnahmen für die nächsten 30 Tage.',
     compactPoints: ['Alle Maßnahmen mit Schritten und fertigen Prompts', '20 Fragen, je 2× in 6 KI-Suchen', 'Bis zu 3 Wettbewerber im Vergleich', 'Quellen, die die KIs nutzen', 'PDF-Bericht per E-Mail'],

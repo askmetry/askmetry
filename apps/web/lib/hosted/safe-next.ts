@@ -18,6 +18,19 @@ export function safeNext(raw: string | null | undefined): string | null {
   }
 }
 
+/**
+ * Kauf, zu dem ein Rücksprung-Ziel führt: /kaufen?tier=compact|strategy&check=<token> bzw. …&workspace=<slug>&kind=remeasure.
+ * null, wenn `next` nicht in die Kaufstrecke zeigt. Für die Registrierung (Produktzeile, Funnel).
+ */
+export function purchaseFromNext(next: string | null): { tier: 'compact' | 'strategy'; kind: 'initial' | 'remeasure'; checkToken: string | null } | null {
+  if (!next) return null;
+  const u = new URL(next, 'http://x.invalid');
+  if (u.pathname !== '/kaufen') return null;
+  const tier = u.searchParams.get('tier');
+  if (tier !== 'compact' && tier !== 'strategy') return null;
+  return { tier, kind: u.searchParams.get('kind') === 'remeasure' ? 'remeasure' : 'initial', checkToken: checkTokenFromNext(next) };
+}
+
 /** Check-Token aus einem Rücksprung-Ziel wie /kaufen?tier=compact&check=<token> oder /check/<token> (für die Vorbelegung der E-Mail). */
 export function checkTokenFromNext(next: string | null): string | null {
   if (!next) return null;

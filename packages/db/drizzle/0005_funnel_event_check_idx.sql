@@ -1,0 +1,1 @@
+CREATE INDEX "funnel_event_check_idx" ON "funnel_event" USING btree ("check_id","name");

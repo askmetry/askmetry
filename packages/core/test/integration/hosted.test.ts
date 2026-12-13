@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteUserData } from '../../src/hosted/account.ts';
-import { checksWaiting, getCheckView, hasVisibleProgress, markCheckProgressSeen, processCheckReminders, processChecks, QUEUED_STALE_MS, startCheck, submitCheckEmail, trackCheckoutOpened, verifyCheckEmail } from '../../src/hosted/checks.ts';
+import { checksWaiting, getCheckView, hasVisibleProgress, markCheckProgressSeen, checkBrief, hasActiveChecks, markResultViewed, peekCheckEmailCode, processCheckReminders, processChecks, QUEUED_STALE_MS, startCheck, submitCheckEmail, trackBuyClick, trackCheckoutOpened, trackSampleOpened, trackSignupDone, trackSignupStarted, verifyCheckEmail } from '../../src/hosted/checks.ts';
 import { editCheckQuestions, editCheckTopics } from '../../src/hosted/check-edit.ts';
 import { CHECK_CONSENT_VERSION, CHECK_SCOPE, REPORT_SCOPE } from '../../src/hosted/config.ts';
 import { canStartMeasurement, checkReservedUsd, checkSpendToday, DISCOVERY_ESTIMATE_USD, globalSpendToday } from '../../src/hosted/limits.ts';
@@ -18,6 +18,7 @@ import { decodeOptOutParam, isOptedOut, optOut, verifyOptOut } from '../../src/h
 import { attachCheckoutSession, AUTOSTART_SINCE, autoStartReport, getReport, getReportPdf, markReportCanceled, markReportPaid, markReportRefunded, prepareReport, processReports, reportsForWorkspace, startReport } from '../../src/hosted/reports.ts';
 import { purgeExpiredData } from '../../src/hosted/retention.ts';
 import { funnelStats } from '../../src/hosted/stats.ts';
+import { firstTopRecommendation } from '../../src/recommend/brief.ts';
 import { createCollection, parseCollectionPlan, processCollection } from '../../src/runner.ts';
 import { createDueScheduledCollections } from '../../src/scheduler.ts';
 
@@ -264,7 +265,214 @@ describe('Schnell-Check', () => {
   it('ohne bestätigte Adresse keine Fertig-Mail; Bestätigung nach dem Fertigwerden holt sie nach', async () => {
     const t = await runCheck(`${P}-spaet.de`);
     expect((await row(t)).readyMailSentAt).toBeNull();
-    expect(await submitCheckEmail(t, `spaet@${P}-firma.de`)).toEqual({ error: 'wrong_state' }); // fertig: kein Formular mehr
+    // „Ergebnis per Mail sichern“: Adresse erst auf der fertigen Ergebnisseite – Bestätigungsmail, nach dem Klick die Fertig-Mail
+    const late = `spaet@${P}-firma.de`;
+    expect(await submitCheckEmail(t, 'kein-mail')).toEqual({ error: 'invalid_email' });
+    expect(await submitCheckEmail(t, late, { consent: true })).toEqual({ ok: true });
+    expect(await submitCheckEmail(t, late)).toEqual({ error: 'rate_limited' }); // Sperrfrist gilt auch hier
+    expect(mails(late)).toHaveLength(1);
+    await processChecks();
+    expect(mails(late)).toHaveLength(1); // ohne Bestätigung keine Fertig-Mail
+    const lateRow = await row(t);
+    expect(await db.$count(funnelEvent, and(eq(funnelEvent.checkId, lateRow.id), eq(funnelEvent.name, 'result_email_submitted')))).toBe(1);
+    expect(await db.$count(funnelEvent, and(eq(funnelEvent.checkId, lateRow.id), eq(funnelEvent.name, 'check_email_submitted')))).toBe(1);
+    // die Bestätigungsmail eines fertigen Checks verspricht den Link zum Ergebnis, nicht „sobald er fertig ist“
+    expect(mails(late)[0].text).toContain('ist fertig');
+    expect(mails(late)[0].text).not.toContain('sobald es da ist');
+    const lateCode = new URL(linkWith(mails(late)[0], '/bestaetigen')!).searchParams.get('code')!;
+    // der Link allein bestätigt nichts (Mail-Scanner): die Seite prüft nur – bestätigt wird erst per Knopf (verifyCheckEmail)
+    expect(await peekCheckEmailCode(t, lateCode)).toMatchObject({ state: 'valid', domain: `${P}-spaet.de`, emailMasked: `s***@${P}-firma.de` });
+    expect(await peekCheckEmailCode(t, 'falsch')).toEqual({ state: 'invalid' });
+    expect((await row(t)).emailVerifiedAt).toBeNull();
+    expect(mails(late)).toHaveLength(1);
+    expect(await verifyCheckEmail(t, lateCode)).toEqual({ ok: true });
+    expect(await peekCheckEmailCode(t, lateCode)).toEqual({ state: 'verified' });
+    expect(mails(late)).toHaveLength(2);
+    expect(linkWith(mails(late)[1], `/check/${t}`)).toBeTruthy();
+    // Fertig-Mail mit Inhalt: Betreff nennt Marke und „in X von Y“, simulierte Messung ist gekennzeichnet, keine gesperrten Titel
+    const lateSummary = (await row(t)).summary as { responses: number; responsesMentioned: number; freeRecommendationIds: string[] };
+    expect(mails(late)[1].subject).toContain(`in ${lateSummary.responsesMentioned} von ${lateSummary.responses} KI-Antworten genannt`);
+    expect(mails(late)[1].subject).toContain('[Simuliert]');
+    expect(mails(late)[1].text).toContain('Simuliert');
+    const lateRecs = await db.select().from(recommendation).where(eq(recommendation.workspaceId, lateRow.workspaceId!));
+    expect(lateRecs.length).toBeGreaterThan(0);
+    for (const r of lateRecs) expect(mails(late)[1].text).not.toContain(r.title);
+    expect(await submitCheckEmail(t, late)).toEqual({ error: 'wrong_state' }); // bestätigt: kein zweites Mal
+    expect((await getCheckView(t))!.emailOpen).toBe(false);
+    // Erinnerung (Einwilligung) nicht direkt hinter der Fertig-Mail: 24 h zählen ab der Bestätigung (Double-Opt-in abgeschlossen)
+    await db.update(checkRequest).set({ readyAt: new Date(Date.now() - 30 * 3600_000), marketingConsentAt: new Date(Date.now() - 30 * 3600_000) }).where(eq(checkRequest.id, lateRow.id));
+    await processCheckReminders();
+    expect((await row(t)).reminderSentAt).toBeNull();
+    expect(mails(late)).toHaveLength(2);
+    await processCheckReminders({ now: new Date(Date.now() + 25 * 3600_000) });
+    expect((await row(t)).reminderSentAt).not.toBeNull();
+    expect(mails(late)).toHaveLength(3);
+    expect(mails(late)[2].subject).toContain('[Simuliert]');
+    // Cache-Treffer (gilt beim Anlegen als „Mail schon verschickt“): die Fertig-Mail kommt nach der Bestätigung trotzdem
+    const tc = tokenOf(await startCheck({ url: `${P}-spaet.de`, locale: 'de', ipHash: `${P}-ip-spaet-cache` }));
+    expect((await row(tc)).readyMailSentAt).not.toBeNull();
+    const cached = `cache@${P}-firma.de`;
+    expect(await submitCheckEmail(tc, cached)).toEqual({ ok: true });
+    expect((await row(tc)).readyMailSentAt).toBeNull();
+    expect(await verifyCheckEmail(tc, new URL(linkWith(mails(cached)[0], '/bestaetigen')!).searchParams.get('code')!)).toEqual({ ok: true });
+    expect(mails(cached)).toHaveLength(2);
+    expect(linkWith(mails(cached)[1], `/check/${tc}`)).toBeTruthy();
+
+    // Funnel der Ergebnisseite: „gesehen“ einmal je Check mit Score-Band, Kauf-Klick nur mit bekannter Quelle, Registrierung
+    const n = (name: string) => db.$count(funnelEvent, and(eq(funnelEvent.checkId, lateRow.id), eq(funnelEvent.name, name)));
+    await markResultViewed(t, 'mid');
+    await markResultViewed(t, 'low');
+    const [seen] = await db.select().from(funnelEvent).where(and(eq(funnelEvent.checkId, lateRow.id), eq(funnelEvent.name, 'result_viewed')));
+    expect(await n('result_viewed')).toBe(1);
+    expect(seen.props).toMatchObject({ band: 'mid' });
+    await trackBuyClick(t, { source: 'card', tier: 'strategy' });
+    await trackBuyClick(t, { source: 'bar' });
+    await trackBuyClick(t, { source: 'irgendwas', tier: 'strategy' });
+    const clicks = await db.select().from(funnelEvent).where(and(eq(funnelEvent.checkId, lateRow.id), eq(funnelEvent.name, 'buy_click')));
+    expect(clicks.map((c) => c.props)).toEqual(expect.arrayContaining([{ source: 'card', tier: 'strategy' }, { source: 'bar' }]));
+    expect(clicks).toHaveLength(2);
+    await trackBuyClick(t, { source: 'bar' });
+    expect(await n('buy_click')).toBe(2);
+    // Wiederholungen und gleichzeitige Aufrufe (Schleife, Doppelklick) ergeben je Check und Quelle höchstens ein Ereignis
+    await Promise.all(Array.from({ length: 8 }, () => trackBuyClick(t, { source: 'preview' })));
+    await trackBuyClick(t, { source: 'card', tier: 'compact' });
+    expect(await n('buy_click')).toBe(3);
+    await Promise.all(Array.from({ length: 5 }, () => trackSignupStarted(t, 'compact')));
+    expect(await n('signup_started')).toBe(1);
+    await trackSignupDone({ userId: `${P}-niemand`, checkToken: t, tier: 'compact' });
+    const [done] = await db.select().from(funnelEvent).where(and(eq(funnelEvent.checkId, lateRow.id), eq(funnelEvent.name, 'signup_done')));
+    expect(done).toMatchObject({ userId: `${P}-niemand`, props: { tier: 'compact' } });
+    // Beispielbericht: je Check und Quelle einmal; von der Startseite einmal je IP-Schlüssel und Tag
+    await trackSampleOpened({ source: 'preview', checkToken: t });
+    await trackSampleOpened({ source: 'preview', checkToken: t });
+    await trackSampleOpened({ source: 'card', checkToken: t });
+    await trackSampleOpened({ source: 'unbekannt', checkToken: t });
+    expect(await n('sample_report_opened')).toBe(2);
+    const home = () => db.$count(funnelEvent, and(eq(funnelEvent.name, 'sample_report_opened'), sql`${funnelEvent.props}->>'via' = ${`${P}-ip-home`}`));
+    await trackSampleOpened({ source: 'home', ipHash: `${P}-ip-home` });
+    await trackSampleOpened({ source: 'home', ipHash: `${P}-ip-home` });
+    expect(await home()).toBe(1);
+    await db.delete(funnelEvent).where(sql`${funnelEvent.props}->>'via' = ${`${P}-ip-home`}`);
+    expect(await checkBrief(t)).toEqual({ domain: `${P}-spaet.de`, status: 'ready', purchased: false });
+    expect(await checkBrief('x'.repeat(43))).toBeNull();
+    // läuft noch: weder „Ergebnis gesehen“ noch Kauf-Klick
+    // (direkt angelegt statt über startCheck: zählt so nicht gegen die Stundengrenze neuer Checks)
+    const running = `${P}-laeuft-${'x'.repeat(30)}`;
+    await db.insert(checkRequest).values({ token: running, url: `https://${P}-spaet-laeuft.de/`, domain: `${P}-spaet-laeuft.de`, status: 'discovering' });
+    await markResultViewed(running, 'mid');
+    await trackBuyClick(running, { source: 'card', tier: 'compact' });
+    expect(await db.$count(funnelEvent, and(eq(funnelEvent.checkId, (await row(running)).id), inArray(funnelEvent.name, ['result_viewed', 'buy_click'])))).toBe(0);
+    await trackSignupStarted(running, 'compact');
+    expect(await db.$count(funnelEvent, and(eq(funnelEvent.checkId, (await row(running)).id), eq(funnelEvent.name, 'signup_started')))).toBe(0);
+    await db.update(checkRequest).set({ status: 'failed' }).where(eq(checkRequest.token, running));
+  });
+
+  it('fertiger Check nimmt eine Adresse nur 7 Tage an; Versandgrenze je Zieladresse und je IP über alle Checks', async () => {
+    // Cache-Treffer des fertigen Checks von oben (sofort fertig, ohne neue Messung)
+    const t = tokenOf(await startCheck({ url: `${P}-spaet.de`, locale: 'de', ipHash: `${P}-ip-sieben` }));
+    expect((await row(t)).status).toBe('ready');
+    expect((await getCheckView(t))!.emailOpen).toBe(true);
+    // nach 7 Tagen: Karte weg, Server lehnt ab
+    await db.update(checkRequest).set({ readyAt: new Date(Date.now() - 8 * DAY) }).where(eq(checkRequest.token, t));
+    expect((await getCheckView(t))!.emailOpen).toBe(false);
+    expect(await submitCheckEmail(t, `zuspaet@${P}-firma.de`)).toEqual({ error: 'wrong_state' });
+    expect(mails(`zuspaet@${P}-firma.de`)).toHaveLength(0);
+    await db.update(checkRequest).set({ readyAt: new Date(Date.now() - 6 * DAY) }).where(eq(checkRequest.token, t));
+    // je Zieladresse höchstens 3 Bestätigungsmails in 24 h – auch wenn die Checks inzwischen eine andere Adresse tragen
+    const victim = `opfer@${P}-firma.de`;
+    const tokens = [t];
+    for (const d of ['a', 'b', 'c']) tokens.push(tokenOf(await startCheck({ url: `${P}-spaet.de`, locale: 'de', ipHash: `${P}-ip-sieben-${d}` })));
+    for (const [i, tok] of tokens.slice(0, 3).entries()) {
+      expect(await submitCheckEmail(tok, victim, { ip: `198.51.100.${i + 1}` })).toEqual({ ok: true });
+      // Adresse am Check überschreiben (frühere Zählung hing an check_request.email und fing damit wieder bei 0 an)
+      await db.update(checkRequest).set({ email: `anders-${i}@${P}-firma.de`, verifySentAt: null }).where(eq(checkRequest.token, tok));
+    }
+    expect(mails(victim)).toHaveLength(3);
+    expect(await submitCheckEmail(tokens[3], victim, { ip: '198.51.100.9' })).toEqual({ error: 'rate_limited' });
+    expect(mails(victim)).toHaveLength(3);
+    // im Funnel steht nie die Adresse, nur ein Schlüssel-Hash
+    const evs = await db.select().from(funnelEvent).where(and(eq(funnelEvent.name, 'check_email_submitted'), inArray(funnelEvent.checkId, (await Promise.all(tokens.map(row))).map((r) => r.id))));
+    expect(evs).toHaveLength(3);
+    expect(JSON.stringify(evs.map((e) => e.props))).not.toContain('@');
+    expect(new Set(evs.map((e) => (e.props as { to: string }).to)).size).toBe(1);
+    // je IP höchstens 10 Mails in 24 h, egal an welche Adressen und über welche Checks
+    const ip = '203.0.113.77';
+    let okCount = 0;
+    const blocked: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      const tok = tokenOf(await startCheck({ url: `${P}-spaet.de`, locale: 'de', ipHash: `${P}-ip-sieben-x${i}` }));
+      const r = await submitCheckEmail(tok, `viele-${i}@${P}-firma.de`, { ip });
+      if ('ok' in r) okCount++; else blocked.push(r.error);
+    }
+    expect(okCount).toBe(10);
+    expect(blocked).toEqual(['rate_limited', 'rate_limited']);
+  });
+
+  it('Bestätigung: wird die Adresse zwischen Lesen und Schreiben ausgetauscht, bestätigt der alte Link nichts', async () => {
+    const t = tokenOf(await startCheck({ url: `${P}-spaet.de`, locale: 'de', ipHash: `${P}-ip-swap` }));
+    const a = `swap-a@${P}-firma.de`;
+    expect(await submitCheckEmail(t, a, { consent: true })).toEqual({ ok: true });
+    const codeA = new URL(linkWith(mails(a)[0], '/bestaetigen')!).searchParams.get('code')!;
+    const id = (await row(t)).id;
+    // Zweite Sitzung tauscht Adresse und Code aus (wie ein neues submitCheckEmail ohne Einwilligung) und hält die Zeile
+    // gesperrt. Währenddessen liest verifyCheckEmail noch den alten Stand (Code A passt) und wartet dann mit seinem UPDATE.
+    let racing!: Promise<{ ok: true } | { error: string }>;
+    await db.transaction(async (tx) => {
+      await tx.update(checkRequest).set({ email: `swap-b@${P}-firma.de`, verifyCodeHash: 'b'.repeat(64), verifySentAt: new Date(), marketingConsentAt: null, marketingConsentVersion: null }).where(eq(checkRequest.id, id));
+      racing = verifyCheckEmail(t, codeA);
+      await new Promise((r) => setTimeout(r, 400));
+    });
+    expect(await racing).toEqual({ error: 'code_invalid' });
+    const after = await row(t);
+    expect(after).toMatchObject({ email: `swap-b@${P}-firma.de`, emailVerifiedAt: null, marketingConsentAt: null });
+    expect(await db.$count(funnelEvent, and(eq(funnelEvent.checkId, id), eq(funnelEvent.name, 'check_verified')))).toBe(0);
+    expect(mails(`swap-b@${P}-firma.de`)).toHaveLength(0);
+    expect(mails(a)).toHaveLength(1); // keine Fertig-Mail an die alte Adresse
+    // ohne Austausch bestätigt derselbe Ablauf normal; ein zweiter Klick mit demselben Code bleibt in Ordnung
+    const t2 = tokenOf(await startCheck({ url: `${P}-spaet.de`, locale: 'de', ipHash: `${P}-ip-swap2` }));
+    expect(await submitCheckEmail(t2, `swap-c@${P}-firma.de`)).toEqual({ ok: true });
+    const codeC = new URL(linkWith(mails(`swap-c@${P}-firma.de`)[0], '/bestaetigen')!).searchParams.get('code')!;
+    expect(await Promise.all([verifyCheckEmail(t2, codeC), verifyCheckEmail(t2, codeC)])).toEqual([{ ok: true }, { ok: true }]);
+    expect(await db.$count(funnelEvent, and(eq(funnelEvent.checkId, (await row(t2)).id), eq(funnelEvent.name, 'check_verified')))).toBe(1);
+  });
+
+  it('Löschfrist unbestätigter Adressen zählt ab dem Versand der Bestätigungsmail (Link vom 7. Tag bleibt 24 h gültig)', async () => {
+    const mk = async (name: string, createdDays: number, sentDays: number | null) => (await db.insert(checkRequest).values({
+      token: `${P}-frist-${name}-${'x'.repeat(24)}`, url: `https://${P}-frist.de/`, domain: `${P}-frist-${name}.de`, status: 'ready', readyAt: new Date(Date.now() - createdDays * DAY),
+      email: `${name}@${P}-firma.de`, verifyCodeHash: 'c'.repeat(64), createdAt: new Date(Date.now() - createdDays * DAY), verifySentAt: sentDays === null ? null : new Date(Date.now() - sentDays * DAY),
+    }).returning())[0];
+    const late = await mk('spaet', 8, 0.5);   // Check 8 Tage alt, Adresse am 7. Tag hinterlassen → bleibt
+    const old = await mk('alt', 9, 8);        // Mail vor 8 Tagen → weg
+    const legacy = await mk('ohne', 8, null); // ohne Versandzeit zählt der Start des Checks → weg
+    await purgeExpiredData();
+    const get = async (id: string) => (await db.select().from(checkRequest).where(eq(checkRequest.id, id)))[0];
+    expect(await get(late.id)).toMatchObject({ email: `spaet@${P}-firma.de`, verifyCodeHash: 'c'.repeat(64) });
+    expect(await get(old.id)).toMatchObject({ email: null, verifyCodeHash: null });
+    expect(await get(legacy.id)).toMatchObject({ email: null, verifyCodeHash: null });
+    await db.delete(checkRequest).where(inArray(checkRequest.id, [late.id, old.id, legacy.id]));
+  });
+
+  it('Fertig-Mail: spät bestätigte Adresse wird nach Versandfehler erneut versucht, alte Reste halten den Worker nicht wach', async () => {
+    const t = tokenOf(await startCheck({ url: `${P}-spaet.de`, locale: 'de', ipHash: `${P}-ip-retry` }));
+    const who = `retry@${P}-firma.de`;
+    await db.update(checkRequest).set({ readyAt: new Date(Date.now() - 3 * DAY) }).where(eq(checkRequest.token, t));
+    expect(await submitCheckEmail(t, who)).toEqual({ ok: true });
+    // bestätigt, aber die Fertig-Mail ging nicht raus (Versandfehler): readyMailSentAt ist wieder leer
+    await db.update(checkRequest).set({ emailVerifiedAt: new Date(), readyMailSentAt: null }).where(eq(checkRequest.token, t));
+    expect(await hasActiveChecks()).toBe(true);
+    await processChecks();
+    expect(mails(who).some((m) => linkWith(m, `/check/${t}`) && !linkWith(m, '/bestaetigen'))).toBe(true);
+    expect((await row(t)).readyMailSentAt).not.toBeNull();
+    // länger als einen Tag fertig UND bestätigt, Mail nie zustellbar: kein Dauerlauf
+    await db.update(checkRequest).set({ emailVerifiedAt: new Date(Date.now() - 2 * DAY), readyMailSentAt: null }).where(eq(checkRequest.token, t));
+    const before = mails(who).length;
+    await processChecks();
+    expect(mails(who)).toHaveLength(before);
+    expect(await db.$count(checkRequest, and(eq(checkRequest.token, t), sql`${checkRequest.readyMailSentAt} is null`))).toBe(1);
+    await db.update(checkRequest).set({ readyMailSentAt: new Date() }).where(eq(checkRequest.token, t));
+  });
+
+  it('Adresse während der Messung angegeben, Link erst nach dem Fertigwerden geklickt: Fertig-Mail beim Bestätigen', async () => {
     // Adresse während der Messung angegeben, Link erst nach dem Fertigwerden geklickt
     const t2 = tokenOf(await startCheck({ url: `${P}-spaet2.de`, locale: 'de', ipHash: `${P}-ip-spaet2` }));
     const who = `spaet2@${P}-firma.de`;
@@ -539,6 +747,15 @@ describe('Berichte', () => {
     expect(m.attachments).toHaveLength(1);
     expect(m.attachments[0].filename).toMatch(/\.pdf$/);
     expect(linkWith(m, `/bericht/${reportId}`)).toBeTruthy();
+    // Ergebnis in der Mail: Score, „in X von Y“ und genau die Maßnahme, die im PDF an erster Stelle steht (gemeinsamer Helfer)
+    expect(m.text).toMatch(/KI-Sichtbarkeit: \d+ von 100 – in \d+ von \d+ Antworten genannt\./);
+    expect(m.subject).toContain('[Simuliert]');
+    const reportRecs = await db.select().from(recommendation).where(and(eq(recommendation.workspaceId, v.workspaceId), eq(recommendation.lastCollectionId, v.collectionId!)));
+    const first = firstTopRecommendation(reportRecs)!;
+    expect(first).toBeTruthy();
+    expect(m.text).toContain(`Fang hier an: ${first.title.replace(/[.!?]+$/, '')}.`);
+    // eine erledigte Maßnahme steht nie vorn – auch wenn sie die höchste Priorität hat
+    expect(firstTopRecommendation(reportRecs.map((r) => (r.id === first.id ? { ...r, status: 'done' } : r)))?.id).not.toBe(first.id);
     const [ev] = await db.select().from(funnelEvent).where(and(eq(funnelEvent.name, 'report_ready'), eq(funnelEvent.reportId, reportId)));
     expect(ev.props).toMatchObject({ tier: 'compact', paidToReadyMin: expect.any(Number), startedToReadyMin: expect.any(Number) });
   });
@@ -941,7 +1158,7 @@ describe('Check-Seite vor dem Kauf', () => {
     const unsub = new URL(linkWith(m, '/abmelden')!);
     expect(decodeOptOutParam(unsub.searchParams.get('e'))).toBe(yes.to);
     expect(m.headers?.['List-Unsubscribe']).toContain('/abmelden?');
-    expect(m.text).toMatch(/simulierten Antworten/);
+    expect(m.text).toMatch(/Simuliert: Diese Messung lief im Testmodus/);
     const f = (await getCheckView(yes.t))!.findings!;
     if (f.gaps[0]) expect(m.text).toContain(f.gaps[0].question);
     expect((await row(yes.t)).reminderSentAt).not.toBeNull();

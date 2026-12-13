@@ -11,7 +11,7 @@ const initial: CheckFormState = { error: null, url: '' };
  * Mit `siteKey` (Cloudflare Turnstile, unsichtbar bis eine Interaktion nötig ist) geht das Absenden erst mit Token.
  * Eingebunden über die Server-Komponente `CheckForm` in check-form.tsx (liest den Site-Key).
  */
-export function CheckFormClient({ id, size = 'lg', tone = 'default', siteKey }: { id?: string; size?: 'lg' | 'md'; tone?: 'default' | 'onCard'; siteKey: string | null }) {
+export function CheckFormClient({ id, size = 'lg', tone = 'default', siteKey, hint = true }: { id?: string; size?: 'lg' | 'md'; tone?: 'default' | 'onCard'; siteKey: string | null; hint?: boolean }) {
   const { t: all, locale } = useI18n();
   const t = all.marketing.form;
   const [state, action, pending] = useActionState(startCheckAction, initial);
@@ -42,7 +42,7 @@ export function CheckFormClient({ id, size = 'lg', tone = 'default', siteKey }: 
           defaultValue={state.url}
           placeholder={t.placeholder}
           aria-invalid={state.error ? true : undefined}
-          aria-describedby={state.error ? `${errId} ${hintId}` : hintId}
+          aria-describedby={[state.error ? errId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined}
           className={`w-full min-w-0 rounded-xl sm:flex-1 border border-border bg-card px-4 text-fg outline-none placeholder:text-faint focus:border-accent focus:ring-3 focus:ring-accent-soft sm:border-0 sm:bg-transparent sm:focus:ring-0 ${big ? 'h-13 text-[17px]' : 'h-11 text-[15px]'}`}
         />
         <button
@@ -59,7 +59,8 @@ export function CheckFormClient({ id, size = 'lg', tone = 'default', siteKey }: 
         {errorText}
       </p>
       {siteKey && <Turnstile siteKey={siteKey} locale={locale} resetKey={resetKey} onToken={setCaptcha} appearance="interaction-only" />}
-      <p id={hintId} className="mt-2.5 text-xs text-muted">{t.hint}</p>
+      {/* hint={false}: wo der Text direkt darüber dasselbe sagt (Abschluss-Block der Startseite) */}
+      {hint && <p id={hintId} className="mt-2.5 text-xs text-muted">{t.hint}</p>}
     </form>
   );
 }

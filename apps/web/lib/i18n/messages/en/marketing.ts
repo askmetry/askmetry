@@ -23,15 +23,16 @@ const marketing: typeof de = {
   },
   hero: {
     eyebrow: 'AI visibility · Concrete actions · No subscription',
-    title: 'What you can do so ChatGPT and Google AI mention you more often.',
-    sub: 'Askmetry checks whether AI search engines like ChatGPT, Gemini and Google AI mention your company and whom they recommend instead. From that, you get concrete actions sorted by impact: which platforms you are missing from, which pages to add and what is missing technically.',
+    title: 'Does ChatGPT mention your company – or your competitors?',
+    sub: 'Enter your website. In 2–3 minutes you’ll see for which customer questions AI search engines like ChatGPT, Gemini and Google AI mention you, where others are ahead – and what exactly you can do about it.',
+    statSource: 'Source',
     priceLine: (from: string) => `Reports from ${from} excl. VAT, one-off. No subscription.`,
     points: ['Free quick check', 'No account, no email', 'Hosted in Germany'],
   },
   form: {
     label: 'Your website address',
     placeholder: 'your-company.com',
-    submit: 'Check for free',
+    submit: 'Check now for free',
     submitting: 'Starting …',
     hint: 'Free, no account, no email. An agent works through its checklist for 2–3 minutes – you watch and see the result right away.',
     errors: {
@@ -71,6 +72,8 @@ const marketing: typeof de = {
     ],
     basis: 'It is based on your measurement: which sources the AIs cite for your customer questions, who is listed there and what is missing on your website.',
     plan: 'In the strategy report, the most important actions come as a 30-day plan: what to do in which week.',
+    reportTitle: "What's in the report",
+    reportSub: 'Not a pile of data, but a to-do list: where you stand, why – and what to do next.',
     card: {
       label: 'What an action looks like',
       rank: 'Action 1 of 9',
@@ -125,8 +128,6 @@ const marketing: typeof de = {
     },
   },
   get: {
-    title: "What's in the report",
-    sub: 'Not a pile of data, but a to-do list: where you stand, why – and what to do next.',
     items: [
       { title: 'Concrete actions, sorted by impact', text: 'Each with a reason from your measurement, expected impact, steps and a ready-made prompt for your AI assistant.' },
       { title: 'Where you stand, in one number', text: 'AI visibility from 0 to 100, per AI engine and compared with your competitors.' },
@@ -134,14 +135,8 @@ const marketing: typeof de = {
       { title: 'Which sources the AIs rely on', text: 'The pages the answers are based on. Your competitors are often listed there, and you are not.' },
       { title: 'PDF by email', text: 'Ready to forward to your boss, team or agency. Everything stays available online.' },
     ],
-    measures: 'What moves you forward',
     copyPrompt: 'Copy prompt',
     cats: { content: 'Your content', external: 'Other websites', community: 'Community', tech: 'Technical' },
-    recs: [
-      { cat: 'external', title: 'Create a listing on comparison-site-example.com', meta: 'High impact · approx. 1 hr' },
-      { cat: 'tech', title: 'Allow AI search crawlers in robots.txt', meta: 'High impact · approx. 30 min' },
-      { cat: 'content', title: 'Create a comparison page "Nordwerk or Provider A?"', meta: 'Medium impact · approx. 3 hrs' },
-    ],
   },
   pricing: {
     title: 'Pricing',
@@ -239,7 +234,7 @@ const marketing: typeof de = {
       },
       {
         q: 'How long does it take?',
-        a: "The quick check usually takes 2–3 minutes. You see which item on its checklist the agent is working on, and then the result right away – no email address needed. You start a report after reviewing the questions and competitors. As soon as it's ready – usually within a day, normally within 3 business days at most – we'll email you.",
+        a: "The quick check usually takes 2–3 minutes. You see which item on its checklist the agent is working on, and then the result right away – no email address needed. A report starts right after payment and is usually ready in under an hour, after 24 hours at the latest. We'll email you.",
       },
       {
         q: 'Which AIs are measured?',

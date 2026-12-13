@@ -40,6 +40,8 @@ export interface LayoutInput {
   heading: string;
   intro: Block[];
   button: { label: string; url: string };
+  /** zweiter, unauffälliger Link direkt unter dem Knopf (z. B. zu den Kaufoptionen) */
+  link?: { label: string; url: string };
   outro?: Block[];
   /** zusätzlicher Hinweis im Fuß (z. B. Abmeldung), Text mit optionalem Link */
   footerNote?: { text: string; link?: { label: string; url: string } };
@@ -62,6 +64,9 @@ export function renderLayout(i: LayoutInput): { html: string; text: string } {
   const note = i.footerNote
     ? `<p style="margin:0 0 10px 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${C.muted};" class="m-muted">${escapeHtml(i.footerNote.text)}${
       i.footerNote.link ? ` <a href="${escapeHtml(safeLink(i.footerNote.link.url))}" style="color:${C.muted};text-decoration:underline;" class="m-muted">${escapeHtml(i.footerNote.link.label)}</a>` : ''}</p>`
+    : '';
+  const link = i.link
+    ? `<p style="margin:-8px 0 24px 0;font-family:${FONT};font-size:15px;line-height:1.5;"><a href="${escapeHtml(safeLink(i.link.url))}" style="color:${C.accent};text-decoration:underline;" class="m-link">${escapeHtml(i.link.label)}</a></p>`
     : '';
   const html = `<!DOCTYPE html>
 <html lang="${i.lang}" xmlns="http://www.w3.org/1999/xhtml">
@@ -98,6 +103,7 @@ ${i.intro.map(p).join('\n')}
 <td align="center" bgcolor="${C.accent}" style="border-radius:8px;background-color:${C.accent};">
 <a href="${escapeHtml(btnUrl)}" target="_blank" style="display:inline-block;padding:13px 26px;font-family:${FONT};font-size:16px;font-weight:600;line-height:1.2;color:${C.accentText};text-decoration:none;border-radius:8px;">${escapeHtml(i.button.label)}</a>
 </td></tr></table>
+${link}
 ${(i.outro ?? []).map(p).join('\n')}
 <p style="margin:8px 0 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${C.muted};" class="m-muted">${escapeHtml(fallback)}<br><a href="${escapeHtml(btnUrl)}" style="color:${C.accent};word-break:break-all;" class="m-link">${escapeHtml(btnUrl)}</a></p>
 </td></tr>
@@ -114,6 +120,7 @@ ${note}
   const lines: string[] = [i.heading, ''];
   for (const b of i.intro) lines.push(b.text, '');
   lines.push(`${i.button.label}:`, btnUrl, '');
+  if (i.link) lines.push(`${i.link.label}:`, safeLink(i.link.url), '');
   for (const b of i.outro ?? []) lines.push(b.text, '');
   lines.push('-- ');
   if (i.footerNote) lines.push(i.footerNote.link ? `${i.footerNote.text} ${i.footerNote.link.label}: ${safeLink(i.footerNote.link.url)}` : i.footerNote.text, '');

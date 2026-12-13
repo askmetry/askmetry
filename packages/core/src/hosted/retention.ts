@@ -1,15 +1,16 @@
 // Löschfristen (Rechtstexte): täglicher Worker-Job.
 // - IP-Hash in check_request nach 7 Tagen entfernen
-// - unbestätigte E-Mail (+ Code-Hash) nach 7 Tagen entfernen
+// - unbestätigte E-Mail (+ Code-Hash) 7 Tage nach dem Versand der Bestätigungsmail entfernen (nicht nach dem Start des Checks:
+//   ein fertiger Check nimmt bis zu 7 Tage lang eine Adresse an, ihr Link muss dann noch seine 24 h gelten)
 // - Checks ohne Kauf (kein report mit check_id) nach 90 Tagen löschen, samt Arbeitsbereich mit hosted_kind = 'check'
 //   (Kunden-Arbeitsbereiche nie). Abgebrochene Checkouts zählen nicht als Kauf.
 // - Kunden-Arbeitsbereiche nur aus abgebrochenen Checkouts (kein Bericht je bezahlt) nach 30 Tagen löschen
-// - funnel_event nach 24 Monaten löschen
+// - funnel_event nach 24 Monaten löschen; die Schlüssel-Hashes für die Versandgrenzen (props.to/props.via) schon nach 7 Tagen
 import { checkRequest, db, funnelEvent, report, workspace } from '@askmetry/db';
 import { and, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import { DAY_MS } from './util.ts';
 
-export const RETENTION = { ipHashDays: 7, unverifiedEmailDays: 7, unpurchasedCheckDays: 90, abandonedWorkspaceDays: 30, funnelEventMonths: 24 };
+export const RETENTION = { ipHashDays: 7, limitKeyDays: 7, unverifiedEmailDays: 7, unpurchasedCheckDays: 90, abandonedWorkspaceDays: 30, funnelEventMonths: 24 };
 
 export interface PurgeSummary { ipHashes: number; emails: number; checks: number; workspaces: number; funnelEvents: number }
 
@@ -18,7 +19,7 @@ export async function purgeExpiredData(now = new Date()): Promise<PurgeSummary> 
   const ip = await db.update(checkRequest).set({ ipHash: null })
     .where(and(isNotNull(checkRequest.ipHash), lt(checkRequest.createdAt, before(RETENTION.ipHashDays)))).returning({ id: checkRequest.id });
   const mail = await db.update(checkRequest).set({ email: null, verifyCodeHash: null, marketingConsentAt: null, marketingConsentVersion: null })
-    .where(and(isNotNull(checkRequest.email), isNull(checkRequest.emailVerifiedAt), lt(checkRequest.createdAt, before(RETENTION.unverifiedEmailDays)))).returning({ id: checkRequest.id });
+    .where(and(isNotNull(checkRequest.email), isNull(checkRequest.emailVerifiedAt), sql`coalesce(${checkRequest.verifySentAt}, ${checkRequest.createdAt}) < ${before(RETENTION.unverifiedEmailDays).toISOString()}::timestamptz`)).returning({ id: checkRequest.id });
 
   // Checks ohne Kauf (kein Bericht verweist auf den Check)
   const old = await db.select({ id: checkRequest.id, workspaceId: checkRequest.workspaceId }).from(checkRequest)
@@ -48,6 +49,9 @@ export async function purgeExpiredData(now = new Date()): Promise<PurgeSummary> 
     sql`not exists (select 1 from ${report} where ${report.workspaceId} = ${workspace.id} and ${report.createdAt} >= ${before(RETENTION.abandonedWorkspaceDays).toISOString()}::timestamptz)`,
   )).returning({ id: workspace.id });
   workspaces += abandoned.length;
+  // Schlüssel-Hashes von Adresse und IP in Funnel-Ereignissen werden nur für die 24-h-Grenzen gebraucht
+  await db.update(funnelEvent).set({ props: sql`${funnelEvent.props} - 'to' - 'via'` })
+    .where(and(lt(funnelEvent.createdAt, before(RETENTION.limitKeyDays)), sql`(${funnelEvent.props} ? 'to' or ${funnelEvent.props} ? 'via')`));
   const fe = await db.delete(funnelEvent).where(lt(funnelEvent.createdAt, sql`${now.toISOString()}::timestamptz - interval '${sql.raw(String(RETENTION.funnelEventMonths))} months'`)).returning({ id: funnelEvent.id });
   return { ipHashes: ip.length, emails: mail.length, checks: old.length, workspaces, funnelEvents: fe.length };
 }

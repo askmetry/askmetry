@@ -1,8 +1,11 @@
 // Gekaufte Berichte (HOSTED.md „Ablauf“ 6–9): vorbereiten, bezahlt, starten, fertigstellen (PDF + Mail), Erinnerung.
-import { brand, checkRequest, collection, db, prompt, recommendationGeneration, report, reportFile, topic, user, workspace, workspaceMember } from '@askmetry/db';
+import { brand, checkRequest, collection, db, prompt, recommendation, recommendationGeneration, report, reportFile, run, topic, user, workspace, workspaceMember } from '@askmetry/db';
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import crypto from 'node:crypto';
 import { mailTemplates, sendMail } from '../mail/index.ts';
+import { firstTopRecommendation, overviewFrom } from '../recommend/brief.ts';
+import { loadRecData } from '../recommend/index.ts';
+import { localizeRec } from '../recommend/present.ts';
 import { CollectionActiveError, createCollection, hasActiveCollection, parseCollectionPlan } from '../runner.ts';
 import { hostedConfig, publicUrl, REMEASURE_REMINDER_DAYS, REPORT_CONCURRENCY, REPORT_MIN_PROMPTS, REPORT_SCOPE, type PaymentProvider, type ReportKind, type ReportTier } from './config.ts';
 import { applyCheckQuestions } from './check-edit.ts';
@@ -382,6 +385,31 @@ async function finishReport(r: Report, opts: ProcessReportsOptions, log: (m: str
   log(`Bericht ${r.id}: fertig (${pdf.length} Byte PDF, ${cost.toFixed(4)} $)`);
 }
 
+/**
+ * Kern des Ergebnisses für die Berichtsmail: Score (wie im Bericht: Anteil der Antworten mit Nennung), „in X von Y“ und der
+ * Titel der wichtigsten Maßnahme. Fehlt etwas (alte Daten, Ladefehler), bleibt die Mail ohne diese Zeilen – sie geht trotzdem raus.
+ */
+async function mailFacts(r: Report, lang: 'de' | 'en'): Promise<{ result?: { score: number; mentioned: number; responses: number }; firstAction?: string; simulated?: boolean }> {
+  if (!r.collectionId) return {};
+  try {
+    const o = overviewFrom(await loadRecData(r.workspaceId, r.collectionId));
+    // dieselbe Maßnahme wie an erster Stelle im PDF: Maßnahmen dieser Messung (wie loadReportInput), Auswahl über den
+    // gemeinsamen Helfer. Gibt es zu dieser Messung keine gespeicherten (das PDF rechnet dann aus den Regeln), entfällt die Zeile.
+    const recs = await db.select().from(recommendation)
+      .where(and(eq(recommendation.workspaceId, r.workspaceId), eq(recommendation.lastCollectionId, r.collectionId)));
+    const first = firstTopRecommendation(recs);
+    const [mock] = await db.select({ id: run.id }).from(run).where(and(eq(run.collectionId, r.collectionId), eq(run.model, 'mock'))).limit(1);
+    return {
+      ...(o ? { result: { score: Math.round(o.own.rate * 100), mentioned: o.own.named, responses: o.responses } } : {}),
+      ...(first ? { firstAction: localizeRec(first, lang).title } : {}),
+      simulated: !!mock,
+    };
+  } catch (e) {
+    console.error(`[hosted] Bericht ${r.id}: Kennzahlen für die Mail nicht geladen – ${errText(e)}`);
+    return {};
+  }
+}
+
 async function emailReport(r: Report, log: (m: string) => void) {
   const [u] = await db.select({ email: user.email }).from(user).where(eq(user.id, r.userId));
   const [f] = await db.select().from(reportFile).where(eq(reportFile.reportId, r.id));
@@ -391,7 +419,7 @@ async function emailReport(r: Report, log: (m: string) => void) {
   try {
     await sendMail({
       to: u.email,
-      ...mailTemplates.reportReady({ lang: info.lang, brandName: info.brandName, tierLabel, reportUrl: reportUrl(info.slug, r.id), remeasure: r.kind === 'remeasure' }),
+      ...mailTemplates.reportReady({ lang: info.lang, brandName: info.brandName, tierLabel, reportUrl: reportUrl(info.slug, r.id), remeasure: r.kind === 'remeasure', ...(await mailFacts(r, info.lang)) }),
       attachments: [{ filename: `askmetry-${(info.domain || 'bericht').replace(/[^a-z0-9.-]/gi, '')}-${r.readyAt?.toISOString().slice(0, 10) ?? 'bericht'}.pdf`, content: Buffer.from(f.data, 'base64'), contentType: f.contentType }],
     });
   } catch (e) {

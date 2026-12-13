@@ -2,12 +2,18 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { domainsWithLogo } from '@askmetry/core';
-import { CHECK_SCOPE, REPORT_SCOPE } from '@askmetry/core/hosted/config';
+import { CHECK_SCOPE, publicUrl, REPORT_SCOPE, TOPICS } from '@askmetry/core/hosted/config';
 import { engineName, scoreVerdict } from '@askmetry/core/present';
 import type { CheckView } from '@askmetry/core/hosted/types';
 import { AutoRefresh } from '@/components/auto-refresh';
 import { BrandMark } from '@/components/brand-mark';
 import { BuyOptions } from '@/components/check/buy-options';
+import { LockedPreview } from '@/components/check/locked-preview';
+import { StickyBuyBar } from '@/components/check/sticky-buy-bar';
+import { WhyItMatters } from '@/components/check/why-it-matters';
+import { CopyButton } from '@/components/copy-button';
+import { formatEuro } from '@/components/marketing/format';
+import { priceInfo } from '@/lib/billing/price';
 import { CheckNotifyForm } from '@/components/check/email-form';
 import { Findings } from '@/components/check/findings';
 import { CheckListEditor } from '@/components/check/list-editor';
@@ -17,9 +23,9 @@ import { PublicShell } from '@/components/public-shell';
 import { Hint } from '@/components/ui';
 import { ScoreRing } from '@/components/viz';
 import { toneColor } from '@/components/viz-style';
-import { getCheckView, hasVisibleProgress, markCheckProgressSeen } from '@/lib/hosted/data';
+import { getCheckView, hasVisibleProgress, markCheckProgressSeen, markResultViewed } from '@/lib/hosted/data';
 import { contactEmail, isHosted } from '@/lib/hosted/server';
-import { agentSteps, cleanDomain, elapsedText, lockedCount, refreshSeconds, visibilityEstimate, type AgentStep } from '@/lib/hosted/teaser';
+import { agentSteps, cleanDomain, elapsedText, headCopy, headCounts, lockedPreview, refreshSeconds, scoreBand, visibilityEstimate, type AgentStep } from '@/lib/hosted/teaser';
 import { getI18n, getT } from '@/lib/i18n/server';
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,128}$/;
@@ -49,7 +55,7 @@ export default async function CheckPage({ params, searchParams }: Props) {
   return (
     <PublicShell width={view.status === 'ready' ? 'max-w-[880px]' : 'max-w-[640px]'}>
       {refresh && <AutoRefresh seconds={refresh} />}
-      {view.status === 'ready' && view.summary ? <Teaser view={view} canceled={one(sp.checkout) === 'canceled'} verified={verified} />
+      {view.status === 'ready' && view.summary ? <Teaser view={view} canceled={one(sp.checkout) === 'canceled'} verified={verified} verifyError={verifyError} />
         : ['failed', 'blocked'].includes(view.status) ? <Problem view={view} />
         : <Waiting view={view} verified={verified} verifyError={verifyError} />}
     </PublicShell>
@@ -166,15 +172,30 @@ async function Problem({ view }: { view: CheckView }) {
   );
 }
 
-async function Teaser({ view, canceled, verified }: { view: CheckView; canceled: boolean; verified: boolean }) {
+/**
+ * Ergebnisseite. Reihenfolge (answer first, dann zum Bericht hinführen): Kopf mit einem Signal (Überschrift, Ring, große
+ * Zeile) → Befunde (höchstens 2) → „Warum das zählt“ → Maßnahmen (Zahl, eine frei) → gesperrte Berichtsvorschau mit
+ * Beispielseiten → Kaufoptionen → „Ergebnis per Mail sichern“ → eingeklappt Fragen und Themen → Methode.
+ * Überschrift, Sätze und Empfehlung richten sich nach dem Score (headCopy).
+ */
+async function Teaser({ view, canceled, verified, verifyError }: { view: CheckView; canceled: boolean; verified: boolean; verifyError: string | null }) {
   const { t, f, locale } = await getI18n();
   const c = t.check.teaser;
   const s = view.summary!;
   // gleiche Kennzahl wie der Bericht (Anteil der Antworten mit Nennung), mit Spanne; zu kleine Stichprobe → kein Wert
   const est = visibilityEstimate(s, CHECK_SCOPE.minResponsesForScore);
-  const verdict = est.score !== null ? scoreVerdict(est.score, locale) : null;
+  // Urteilswort und Band nach dem Wert, den auch der Bericht nähme (nicht nach dem grob gerundeten Anzeigewert)
+  const verdict = est.reportScore !== null ? scoreVerdict(est.reportScore, locale) : null;
+  const band = scoreBand(est);
+  // X, Y und G aus einer Basis: „genannt in X von Y“ und „in G von Y fehlst du“ ergeben zusammen nie mehr als Y
+  const counts = headCounts(est, view.findings?.gapAnswers);
+  const gaps = counts.gaps;
+  const top = s.topCompetitor?.name ? s.topCompetitor : null;
+  const copy = headCopy(band, gaps, !!top);
   const free = view.freeRecommendations.slice(0, CHECK_SCOPE.freeRecommendations);
-  const locked = lockedCount(s, free.length);
+  // nur Zahlen: Titel und Texte der übrigen Maßnahmen, Ranglistenwerte und Quellen verlassen den Server nicht
+  const preview = lockedPreview(s, free.map((r) => r.area), REPORT_SCOPE);
+  const brandName = s.brand.name || view.domain;
   const ownDomain = cleanDomain(s.brand.domain);
   const logoDomains = ownDomain ? await domainsWithLogo([ownDomain]) : new Set<string>();
   const logo = ownDomain && logoDomains.has(ownDomain) ? `/check/${view.token}/logo/${encodeURIComponent(ownDomain)}` : null;
@@ -182,53 +203,73 @@ async function Teaser({ view, canceled, verified }: { view: CheckView; canceled:
   // Methodentext nennt nur KI-Suchen, die in diesem Check geantwortet haben (ältere Checks, Ausfall einer KI)
   const answered = (s.engines ?? []).filter((e) => e.responses > 0).map((e) => e.engine);
   const askedAll = answered.filter((e) => e !== 'chatgpt').map((e) => engineName(e, locale));
+  const fromPrice = formatEuro(priceInfo('compact', 'initial').netCents, locale);
+  // ein Signal: im Band 30–59 Akzentblau statt Grün (Grün erst ab 60)
+  const ringColor = copy.accentRing ? 'var(--accent)' : verdict ? toneColor(verdict.tone) : undefined;
+  const verifyMsg = verifyError === 'code_expired' ? t.check.verify.expired : verifyError ? t.check.verify.invalid : null;
+  // Funnel: Ergebnis gesehen (einmal je Check, mit Score-Band)
+  await markResultViewed(view.token, band).catch(() => {});
 
   return (
-    <div className="space-y-10" data-testid="check-ready">
+    <div className="space-y-10" data-testid="check-ready" data-band={band}>
       {canceled && <p role="status" className="rounded-xl bg-subtle px-4 py-3 text-sm">{t.buy.canceled}</p>}
       {verified && <p role="status" className="rounded-xl bg-accent-soft px-4 py-3 text-sm">{t.check.verify.okReady}</p>}
-      {/* Kopf + Sichtbarkeitswert */}
+      {verifyMsg && <p role="alert" className="rounded-xl bg-subtle px-4 py-3 text-sm" data-testid="check-verify-error">{verifyMsg}</p>}
+      {/* Kopf: Urteil in einem Satz, Zahl mit Spanne, dann konkrete Fälle */}
       <section aria-labelledby="teaser-title" className="rounded-3xl bg-card p-6 shadow-card sm:p-8">
-        <div className="flex items-center gap-3">
-          <BrandMark name={s.brand.name} src={logo} size={32} own />
-          <div className="min-w-0">
-            <h1 id="teaser-title" className="text-[1.375rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem]">{c.title(s.brand.name)}</h1>
-            <p className="text-[13px] text-muted">{view.domain} · {c.sampleFrom(f.date(view.readyAt ?? view.createdAt, false))}</p>
-          </div>
-        </div>
-        {est.simulated && (
-          <p role="note" className="mt-4 rounded-xl bg-subtle px-4 py-3 text-sm" data-testid="teaser-simulated">{c.simulatedNote}</p>
-        )}
-        {/* answer first: konkrete Fälle, dann die Zahl mit Spanne */}
-        {view.findings && <Findings findings={view.findings} />}
-        <div className="mt-6 flex flex-col items-center gap-6 border-t border-border/70 pt-6 text-center sm:flex-row sm:gap-10 sm:text-left">
-          {est.score !== null && verdict && (
-            <div className="flex shrink-0 flex-col items-center gap-2">
-              <ScoreRing score={est.score} tone={verdict.tone} />
-              <span className="rounded-full bg-subtle px-2.5 py-0.5 text-[13px] font-medium text-muted">{est.simulated ? c.simulated : c.sample}</span>
+        <div id="teaser-head">
+          <div className="flex items-start gap-3">
+            <BrandMark name={brandName} src={logo} size={32} own />
+            <div className="min-w-0">
+              <h1 id="teaser-title" className="text-[1.375rem] font-semibold leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-[1.75rem]">{c.headline[copy.headline](brandName)}</h1>
+              <p className="mt-1 text-[13px] text-muted">{view.domain} · {c.sampleFrom(f.date(view.readyAt ?? view.createdAt, false))}</p>
             </div>
+          </div>
+          {est.simulated && (
+            <p role="note" className="mt-4 rounded-xl bg-subtle px-4 py-3 text-sm" data-testid="teaser-simulated">{c.simulatedNote}</p>
           )}
-          <div className="min-w-0">
-            <p className="text-sm text-muted">
-              {c.score}{est.score !== null && <> · {c.approx} {est.score} {c.of100}</>}<Hint>{c.scoreHint}</Hint>
+          {/* schmal: Kennzahl-Zeile über die ganze Breite, darunter kleiner Ring links neben der großen Zeile, dann die Sätze;
+              ab sm steht der Ring links und alles andere rechts daneben */}
+          <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 sm:mt-6 sm:gap-x-10 sm:gap-y-1.5">
+            <p className={`col-span-2 text-sm text-muted ${est.score === null ? '' : 'sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:self-end'}`}>
+              {c.score}{est.score !== null && <> · {c.approx} {est.score} </>}
+              {/* „von 100“ und das „?“ brechen nie auseinander */}
+              <span className="whitespace-nowrap">{est.score !== null ? c.of100 : ''}<Hint>{c.scoreHint}</Hint></span>
             </p>
+            {est.score !== null && verdict && (
+              <div className="flex flex-col items-center gap-1.5 sm:col-start-1 sm:row-span-3 sm:row-start-1 sm:gap-2">
+                <ScoreRing score={est.score} tone={verdict.tone} color={ringColor} className="size-[88px] sm:size-[148px]" />
+                {est.simulated && <span className="rounded-full bg-subtle px-2.5 py-0.5 text-[13px] font-medium text-muted">{c.simulated}</span>}
+              </div>
+            )}
             {verdict && (
-              <p className="mt-1 inline-flex items-center gap-2.5 text-[1.75rem] font-semibold leading-tight tracking-tight">
-                <span aria-hidden className="inline-block size-3 rounded-full" style={{ background: toneColor(verdict.tone) }} />{verdict.label}
+              <p className="flex min-w-0 items-baseline gap-2.5 text-[1.375rem] font-semibold leading-tight tracking-tight sm:col-start-2 sm:row-start-2 sm:text-[1.75rem]" data-testid="teaser-big-line" data-kind={copy.bigLine}>
+                <span aria-hidden className="inline-block size-3 shrink-0 rounded-full" style={{ background: ringColor }} />
+                <span>{copy.bigLine === 'gap' ? c.gapLine(gaps, counts.responses) : verdict.label}</span>
               </p>
             )}
-            <p className="mt-2 text-[17px]" data-testid="teaser-named">{c.namedIn(est.mentioned, est.responses)}</p>
-            {est.range && <p className="mt-1 text-[15px]" data-testid="teaser-range">{c.range(est.range.low, est.range.high)}</p>}
-            {est.mentioned === 0 && <p className="mt-1 text-sm text-muted">{c.noneNamed}</p>}
-            {est.score === null && <p className="mt-1 text-sm text-muted">{c.tooFew}</p>}
-            <p className="mt-3 text-sm text-muted" data-testid="teaser-caveat">
-              {c.caveat(s.prompts, REPORT_SCOPE.strategy.prompts, REPORT_SCOPE.strategy.repetitions, REPORT_SCOPE.strategy.engines.length)}
-            </p>
+            {/* höchstens drei Zeilen: genannt in X von Y · meistgenannter Wettbewerber · Stichprobe mit Spanne */}
+            <div className={`col-span-2 min-w-0 ${est.score === null ? '' : 'sm:col-span-1 sm:col-start-2 sm:row-start-3 sm:self-start'}`}>
+              <p className="text-[17px]" data-testid="teaser-named">
+                {band === 'none' ? c.tooFew : band === 'zero' ? c.subZero(counts.responses, brandName) : (
+                  <>
+                    {c.subNamed(counts.mentioned, counts.responses)}
+                    {copy.gapSentence && <> {c.subGaps(gaps)}</>}
+                    {band === 'high' && <> {c.subHigh(s.prompts, REPORT_SCOPE.compact.prompts)}</>}
+                  </>
+                )}
+              </p>
+              {top && <p className="mt-1 text-[15px]" data-testid="teaser-top-competitor">{c.topCompetitor(top.name, top.promptsMentioned, s.prompts)}</p>}
+              {est.range && <p className="mt-1.5 text-[13px] text-muted" data-testid="teaser-range">{(est.simulated ? c.rangeSimulated : c.range)(est.range.low, est.range.high)}</p>}
+            </div>
           </div>
         </div>
+        {view.findings && <Findings findings={view.findings} max={2} showCount={!copy.gapInHead} />}
       </section>
 
-      {/* Maßnahmen: Zahl, genau eine vollständig, der Rest gesperrt – ohne Titel oder Text */}
+      <WhyItMatters full={copy.fullWhy} />
+
+      {/* Maßnahmen: Zahl, genau eine vollständig – die übrigen stehen nur als Zahl in der Berichtsvorschau */}
       <section aria-labelledby="t-recs">
         <h2 id="t-recs" className="text-[1.375rem] font-semibold tracking-tight" data-testid="teaser-recs-total">
           {s.recommendationsTotal > 0 ? c.recsFound(s.recommendationsTotal) : c.recsNone}
@@ -239,48 +280,59 @@ async function Teaser({ view, canceled, verified }: { view: CheckView; canceled:
             <div>{free.map((r) => <TeaserRecCard key={r.id} rec={r} />)}</div>
           </>
         )}
-        {locked > 0 && (
-          <div className="relative mt-4 overflow-hidden rounded-2xl bg-card p-6 shadow-card" data-testid="teaser-locked">
-            <div aria-hidden className="space-y-3 opacity-60">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <span className="h-8 w-1 rounded-full bg-subtle" />
-                  <span className="h-3 rounded-full bg-subtle" style={{ width: `${[62, 48, 55][i]}%` }} />
-                </div>
-              ))}
-            </div>
-            <div className="mt-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="flex items-center gap-2 text-[17px] font-semibold">
-                  <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-                  {c.locked(locked)}
-                </p>
-                <p className="mt-0.5 text-sm text-muted">{c.lockedText}</p>
-              </div>
-              <a href="#kaufen" className="btn btn-primary shrink-0">{c.lockedCta}</a>
-            </div>
-          </div>
-        )}
       </section>
 
-      {view.questions && (
-        <section aria-labelledby="t-questions" className="rounded-2xl bg-card p-5 shadow-card sm:p-6" data-testid="check-questions">
-          <h2 id="t-questions" className="text-[1.375rem] font-semibold tracking-tight">{t.check.questions.title(view.questions.list.length)}</h2>
-          <p className="mt-1 text-[15px] text-muted">{view.editable ? t.check.questions.text : t.check.questions.locked}</p>
-          {view.questions.edited && <p className="mt-1 text-[13px] text-muted">{t.check.questions.edited}</p>}
-          <div className="mt-4">
-            <CheckListEditor token={view.token} kind="questions" items={view.questions.list} max={view.questions.max} editable={view.editable} collapsed={5} testId="question-editor" />
-          </div>
-          <p className="mt-3 text-[13px] text-muted">{t.check.questions.strategyNote(Math.max(0, REPORT_SCOPE.strategy.prompts - view.questions.list.length))}</p>
+      <LockedPreview preview={preview} topCompetitor={top?.name ?? null} token={view.token} fromPrice={fromPrice} />
+
+      <BuyOptions checkToken={view.token} recommended={copy.recommended} />
+
+      {/* Rückholung hinter den Kaufoptionen (unterbricht den Kaufpfad nicht): Link schicken lassen (Double-Opt-in) oder kopieren.
+          Nur solange der Check eine Adresse annimmt (einige Tage nach dem Fertigwerden, ohne bestätigte Adresse). */}
+      {view.emailOpen && (
+        <section aria-labelledby="save-title" className="rounded-2xl bg-card p-5 shadow-card sm:p-6" data-testid="check-save">
+          <h2 id="save-title" className="text-[17px] font-semibold tracking-tight">{t.check.save.title}</h2>
+          <p className="mb-3 mt-0.5 text-[15px] text-muted">{t.check.save.text}</p>
+          <CheckNotifyForm token={view.token} siteKey={view.turnstileSiteKey} sentTo={verifyMsg ? null : view.emailMasked} confirmed={false} consent={view.marketingConsent}
+            submitLabel={t.check.save.submit} ready
+            extra={<CopyButton text={`${publicUrl()}/check/${view.token}`} label={t.check.save.copy} className="btn justify-center" testId="check-copy-link" />} />
         </section>
       )}
 
-      <BuyOptions checkToken={view.token} topics={view.topics} editable={view.editable} />
+      {view.questions && (
+        <details id="fragen" className="group rounded-2xl bg-card shadow-card" data-testid="check-questions">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl p-5 text-[15px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent sm:px-6 [&::-webkit-details-marker]:hidden" data-testid="check-questions-toggle">
+            <span>{t.check.details.summary(view.questions.list.length)}</span>
+            <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"><path d="M6 9l6 6 6-6" /></svg>
+          </summary>
+          <div className="border-t border-border/70 p-5 sm:p-6">
+            <h3 className="text-[17px] font-semibold tracking-tight">{t.check.questions.title(view.questions.list.length)}</h3>
+            <p className="mt-1 text-[15px] text-muted">{view.editable ? t.check.questions.text : t.check.questions.locked}</p>
+            {view.questions.edited && <p className="mt-1 text-[13px] text-muted">{t.check.questions.edited}</p>}
+            <div className="mt-4">
+              <CheckListEditor token={view.token} kind="questions" items={view.questions.list} max={view.questions.max} editable={view.editable} collapsed={5} testId="question-editor" />
+            </div>
+            <p className="mt-3 text-[13px] text-muted">{t.check.questions.strategyNote(Math.max(0, REPORT_SCOPE.strategy.prompts - view.questions.list.length))}</p>
+            {/* nur der Strategiebericht arbeitet mit Themen (die Standortbestimmung misst die 20 Fragen ohne Gruppierung) */}
+            <div className="mt-6 border-t border-border/70 pt-5" data-testid="check-topics">
+              <h3 className="text-[17px] font-semibold tracking-tight">{t.check.details.topicsTitle}</h3>
+              <p className="mb-3 mt-1 text-[15px] text-muted">{t.check.topics.text}</p>
+              <CheckListEditor token={view.token} kind="topics" items={view.topics} max={TOPICS.max} editable={view.editable} testId="topic-editor" />
+            </div>
+          </div>
+        </details>
+      )}
 
       <section aria-labelledby="t-method" className="rounded-2xl bg-subtle/60 p-5 text-sm">
         <h2 id="t-method" className="font-medium">{c.method}</h2>
-        <p className="mt-1 text-muted">{c.methodText(s.prompts, f.list(askedAll), answered.includes('chatgpt') ? chatgptPrompts : null, s.responses)}</p>
+        <p className="mt-1 text-muted" data-testid="teaser-method">
+          {c.methodText(s.prompts, f.list(askedAll), answered.includes('chatgpt') ? chatgptPrompts : null, s.responses)}{' '}
+          {c.caveat(REPORT_SCOPE.compact.repetitions)}
+        </p>
       </section>
+
+      <StickyBuyBar token={view.token} headId="teaser-head" buyId="kaufen" label={t.check.bar.label}
+        text={s.recommendationsTotal > 0 ? t.check.bar.text(s.recommendationsTotal, brandName) : t.check.bar.textNone(brandName)}
+        textShort={s.recommendationsTotal > 0 ? t.check.bar.textShort(s.recommendationsTotal) : t.check.bar.textNoneShort} cta={t.check.bar.cta(fromPrice)} />
     </div>
   );
 }

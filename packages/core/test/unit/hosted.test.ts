@@ -14,6 +14,11 @@ describe('Helfer', () => {
   it('E-Mail normalisieren, maskieren, aus Texten entfernen', () => {
     expect(normalizeEmail('  Max.Muster@Firma.DE ')).toBe('max.muster@firma.de');
     for (const bad of ['max', 'max@', 'max@firma', 'a b@firma.de', '<x>@firma.de', `${'a'.repeat(65)}@firma.de`]) expect(normalizeEmail(bad)).toBeNull();
+    // alle Steuerzeichen (auch die, die \s nicht erfasst) und unsichtbare Trenner
+    for (const ch of ['\u0000', '\u0001', '\u0008', '\u001b', '\u007f', '\u0085', '\u009f', '\u200b', '\u2028', '\ufeff', '\r\n']) {
+      expect(normalizeEmail(`max${ch}muster@firma.de`), JSON.stringify(ch)).toBeNull();
+      expect(normalizeEmail(`max@fir${ch}ma.de`), JSON.stringify(ch)).toBeNull();
+    }
     expect(maskEmail('max@firma.de')).toBe('m***@firma.de');
     expect(stripEmails('Kauf von max@firma.de bzw. m***@firma.de')).toBe('Kauf von [E-Mail entfernt] bzw. [E-Mail entfernt]');
   });

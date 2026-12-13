@@ -8,8 +8,8 @@ import type { Fill } from '@/lib/view';
 import { catStyle, catText, impactLevel, TONE } from '@/components/viz-style';
 
 
-/** Ring mit Score 0–100 und Ampelfarbe. */
-export function ScoreRing({ score, tone, size = 148 }: { score: number; tone: 'red' | 'amber' | 'green'; size?: number }) {
+/** Ring mit Score 0–100 und Ampelfarbe. `color` ersetzt die Ampelfarbe (Check-Seite: Akzentblau im Band 30–59); `className` z. B. für eine andere Größe je Bildschirmbreite. */
+export function ScoreRing({ score, tone, size = 148, color, className = '' }: { score: number; tone: 'red' | 'amber' | 'green'; size?: number; color?: string; className?: string }) {
   const t = useI18n().t.overview.ui;
   const r = 42;
   const c = 2 * Math.PI * r;
@@ -17,9 +17,9 @@ export function ScoreRing({ score, tone, size = 148 }: { score: number; tone: 'r
   // sehr kleine Werte trotzdem als Bogen erkennbar machen
   const dash = pct === 0 ? 0 : Math.max(2.5, (pct / 100) * c);
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={t.scoreAria(pct)} className="shrink-0">
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={t.scoreAria(pct)} className={`shrink-0 ${className}`}>
       <circle cx="50" cy="50" r={r} fill="none" stroke="var(--subtle)" strokeWidth="9" />
-      <circle cx="50" cy="50" r={r} fill="none" stroke={TONE[tone]} strokeWidth="9" strokeLinecap="round"
+      <circle cx="50" cy="50" r={r} fill="none" stroke={color ?? TONE[tone]} strokeWidth="9" strokeLinecap="round"
         strokeDasharray={`${dash} ${c}`} transform="rotate(-90 50 50)" />
       <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="var(--fg)" style={{ fontSize: 30, fontWeight: 650, letterSpacing: '-0.02em' }}>{pct}</text>
       <text x="50" y="70" textAnchor="middle" fill="var(--muted)" style={{ fontSize: 8.5 }}>{t.of100}</text>

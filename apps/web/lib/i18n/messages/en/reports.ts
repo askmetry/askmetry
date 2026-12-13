@@ -67,7 +67,7 @@ const reports: typeof de = {
     etaMinutes: (n: number) => (n === 1 ? 'probably in about a minute' : `probably in about ${n} minutes`),
     etaHours: (n: number) => (n === 1 ? 'probably in about an hour' : `probably in about ${n} hours`),
     etaSoon: 'probably within a few minutes',
-    etaUnknown: 'We’ll know how long it takes once the first answers are in.',
+    etaUnknown: 'It usually takes under an hour.',
     etaBatch: 'Claude runs as a batch job at Anthropic and may take longer.',
     onlyClaude: 'Only Claude is left. Anthropic delivers these answers as a batch – usually within an hour, at most within 24 hours.',
     listLabel: 'Measurement progress',

@@ -67,6 +67,12 @@ export const CHECK_SCOPE = {
  */
 export const CHECK_CONSENT_VERSION = '2026-11-07';
 
+/** So viele Tage nach dem Fertigwerden nimmt ein Check noch eine Adresse an („Ergebnis per Mail sichern“); danach ist die Karte weg. */
+export const CHECK_SAVE_DAYS = 7;
+
+/** Bestätigungsmails des Schnell-Checks je IP in 24 h (alle Checks und Adressen zusammen). */
+export const CHECK_VERIFY_MAILS_PER_IP = 10;
+
 /** Stunden nach dem fertigen Check bis zur Erinnerungsmail (nur mit Einwilligung und ohne Kauf). */
 export const CHECK_REMINDER_HOURS = 24;
 

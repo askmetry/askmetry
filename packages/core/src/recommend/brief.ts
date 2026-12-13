@@ -203,6 +203,20 @@ export function pickTopRecommendations<T extends { type: string; priority: strin
   return out.sort((a, b) => Number(b.priority) - Number(a.priority));
 }
 
+/** Reihenfolge der Maßnahmen im Bericht: Priorität, dann Wirkung, dann wenig Aufwand, dann Titel (stabil bei Gleichstand). */
+export function byRecPriority(a: { priority: string | number; impact: number; effort: number; title: string }, b: { priority: string | number; impact: number; effort: number; title: string }): number {
+  return Number(b.priority) - Number(a.priority) || b.impact - a.impact || a.effort - b.effort || a.title.localeCompare(b.title);
+}
+
+/**
+ * Die Maßnahme, die im Bericht (PDF „Die 3 wichtigsten Maßnahmen“) an erster Stelle steht: aktiv, nicht ausgeblendet,
+ * nicht erledigt, sortiert wie im Bericht, dann die Auswahl der Top-Maßnahmen. Eine Stelle für PDF und Berichtsmail.
+ */
+export function firstTopRecommendation<T extends { type: string; priority: string | number; impact: number; effort: number; title: string; active: boolean; status: string }>(rows: readonly T[]): T | null {
+  const listed = rows.filter((r) => r.active && r.status !== 'dismissed').sort(byRecPriority);
+  return pickTopRecommendations(listed.filter((r) => r.status !== 'done'), 3)[0] ?? null;
+}
+
 /**
  * Lagebericht als Markdown: Stand, Vergleich mit den Top-3-Wettbewerbern, wichtigste Erkenntnis, Top-3-Maßnahmen
  * mit Zuständigkeit und Zeit, nächste Messung. Für den Chef und als Kontext für einen KI-Assistenten.

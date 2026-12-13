@@ -361,7 +361,11 @@ export const funnelEvent = pgTable('funnel_event', {
   userId: text('user_id'),
   props: jsonb('props'),
   createdAt: createdAt(),
-}, (t) => [index('funnel_event_name_idx').on(t.name, t.createdAt)]);
+}, (t) => [
+  index('funnel_event_name_idx').on(t.name, t.createdAt),
+  // Einmal-Ereignisse und Versandgrenzen suchen je Check und Name (trackEventOnce, submitCheckEmail)
+  index('funnel_event_check_idx').on(t.checkId, t.name),
+]);
 
 // Abmeldung von Erinnerungs-Mails (Nachmessung) – E-Mail in Kleinbuchstaben
 export const mailOptOut = pgTable('mail_opt_out', {

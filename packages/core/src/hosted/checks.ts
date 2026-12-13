@@ -12,11 +12,12 @@ import { CollectionActiveError, createCollection, parseCollectionPlan } from '..
 import type { SiteCheckResult } from '../recommend/data.ts';
 import { engineName } from '../recommend/present.ts';
 import { checkPurchased, checkQuestionList } from './check-edit.ts';
-import { CHECK_CONSENT_VERSION, CHECK_LIVE_ANSWERS, CHECK_QUESTION_RULES, CHECK_REMINDER_HOURS, CHECK_SCOPE, hostedConfig, publicUrl } from './config.ts';
+import { CHECK_CONSENT_VERSION, CHECK_LIVE_ANSWERS, CHECK_QUESTION_RULES, CHECK_REMINDER_HOURS, CHECK_SAVE_DAYS, CHECK_SCOPE, CHECK_VERIFY_MAILS_PER_IP, hostedConfig, publicUrl } from './config.ts';
+import { headlineKey, scoreBand, visibilityEstimate } from './estimate.ts';
 import { loadAnswers, measuredQuestions, pickFindings, toLiveAnswers } from './findings.ts';
 import { isOptedOut, optOutUrl } from './optout.ts';
 import { discoverBrand, DiscoveryError, DISCOVERY_MODEL, type DiscoveryOptions, type DiscoveryProgress } from './discovery.ts';
-import { trackEvent } from './funnel.ts';
+import { trackEvent, trackEventOnce } from './funnel.ts';
 import { canStartMeasurement, checkDiscoveriesPerHour, checkReservedUsd, checkSpendToday, estimateMeasurementUsd, globalSpendToday } from './limits.ts';
 import { safeFetch, type Resolver, type Transport } from '../recommend/safe-fetch.ts';
 import { SITE_CHECK_UA } from '../recommend/site-check.ts';
@@ -25,7 +26,7 @@ import { notifyOps } from './notify.ts';
 import { measurementState } from './progress.ts';
 import { areaOf, buildCheckSummary } from './summary.ts';
 import type { CheckError, CheckFindings, CheckLive, CheckProgress, CheckStatus, CheckSummary, CheckView, TeaserRecommendation } from './types.ts';
-import { DAY_MS, errText, maskEmail, normalizeEmail, randomToken, safeEqual, serverSecret, sha256hex } from './util.ts';
+import { DAY_MS, errText, hmac, maskEmail, normalizeEmail, randomToken, safeEqual, serverSecret, sha256hex } from './util.ts';
 
 type Check = typeof checkRequest.$inferSelect;
 type Lang = 'de' | 'en';
@@ -201,16 +202,50 @@ export async function verifyTurnstile(tokenFromClient: string | null | undefined
   }
 }
 
+/** Nimmt dieser Check (noch) eine Adresse an? Laufend immer; fertig nur CHECK_SAVE_DAYS lang und nur ohne bestätigte Adresse. */
+export function checkEmailOpen(c: Pick<Check, 'status' | 'readyAt' | 'emailVerifiedAt'>, now = Date.now()): boolean {
+  if (c.emailVerifiedAt) return false;
+  if (['discovering', 'awaiting_email', 'queued', 'measuring'].includes(c.status)) return true;
+  return c.status === 'ready' && !!c.readyAt && now - c.readyAt.getTime() <= CHECK_SAVE_DAYS * DAY_MS;
+}
+
+/** Schlüssel-Hash einer Zieladresse für die Versandgrenze (HMAC mit dem Server-Geheimnis – die Adresse selbst steht nie im Funnel). */
+const mailTargetKey = (email: string) => hmac(`check-mail:${email}`);
+
 /**
- * Optional: „Benachrichtige mich per Mail, wenn es fertig ist“. Schickt die Bestätigungsmail; erst nach dem Klick auf den
- * Link geht die Fertig-Mail raus. Sperrt nichts – der Check läuft unabhängig davon.
+ * Bestätigungsmail „reservieren“: höchstens `checkLimitPerEmail` Mails je Zieladresse und CHECK_VERIFY_MAILS_PER_IP je IP
+ * in 24 h – gezählt über alle Checks (funnel_event check_email_submitted mit props.to / props.via als Schlüssel-Hashes).
+ * So setzt es die Zählung nicht zurück, wenn ein Check mit einer anderen Adresse überschrieben wird. Zählen und Eintragen
+ * laufen unter Advisory-Sperren (Adresse, dann IP – immer in dieser Reihenfolge). Liefert die id des Eintrags oder null.
+ * Ohne IP (Proxy liefert keine) entfällt nur die IP-Grenze – ein gemeinsamer Schlüssel würde sonst alle Nutzer zusammen
+ * auf wenige Mails am Tag begrenzen; Adress-Grenze, Grenze je Check und Turnstile gelten weiter.
+ */
+async function reserveVerifyMail(c: Check, email: string, ipKey: string | null, consent: boolean): Promise<string | null> {
+  const cfg = hostedConfig();
+  const to = mailTargetKey(email);
+  const from = since(DAY_MS);
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`askmetry:check-mail:${to}`}, 0))`);
+    if (ipKey) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`askmetry:check-mail-ip:${ipKey}`}, 0))`);
+    const sent = (k: string, v: string) => tx.$count(funnelEvent, and(eq(funnelEvent.name, 'check_email_submitted'), gte(funnelEvent.createdAt, from), sql`${funnelEvent.props}->>${k} = ${v}`));
+    if ((await sent('to', to)) >= cfg.checkLimitPerEmail) return null;
+    if (ipKey && (await sent('via', ipKey)) >= CHECK_VERIFY_MAILS_PER_IP) return null;
+    const [ev] = await tx.insert(funnelEvent).values({ name: 'check_email_submitted', checkId: c.id, props: { consent, status: c.status, to, ...(ipKey ? { via: ipKey } : {}) } }).returning({ id: funnelEvent.id });
+    return ev.id;
+  });
+}
+
+/**
+ * Optional: „Benachrichtige mich per Mail, wenn es fertig ist“ (Warteansicht) bzw. „Ergebnis per Mail sichern“ (fertiger
+ * Check, bis CHECK_SAVE_DAYS nach dem Fertigwerden). Schickt die Bestätigungsmail; erst nach der Bestätigung geht die
+ * Fertig-Mail raus. Sperrt nichts.
  */
 export async function submitCheckEmail(token: string, email: string, opts: { turnstileToken?: string | null; ip?: string | null; consent?: boolean } = {}): Promise<{ ok: true } | { error: CheckError }> {
   const cfg = hostedConfig();
   const c = await byToken(token);
   if (!c) return { error: 'not_found' };
-  // nur solange der Check noch läuft (awaiting_email: Altbestand aus dem früheren E-Mail-Gate)
-  if (c.emailVerifiedAt || !['discovering', 'awaiting_email', 'queued', 'measuring'].includes(c.status)) return { error: 'wrong_state' };
+  // solange der Check läuft (awaiting_email: Altbestand aus dem früheren E-Mail-Gate) oder frisch fertig ist
+  if (!checkEmailOpen(c)) return { error: 'wrong_state' };
   const e = normalizeEmail(email);
   if (!e) return { error: 'invalid_email' };
   if (c.verifySentAt && Date.now() - c.verifySentAt.getTime() < VERIFY_RESEND_MS) return { error: 'rate_limited' };
@@ -220,27 +255,49 @@ export async function submitCheckEmail(token: string, email: string, opts: { tur
   const others = await db.$count(checkRequest, and(eq(checkRequest.email, e), ne(checkRequest.id, c.id), gte(checkRequest.createdAt, since(DAY_MS))));
   if (others >= cfg.checkLimitPerEmail) return { error: 'rate_limited' };
   if (!(await verifyTurnstile(opts.turnstileToken, opts.ip))) return { error: 'bot_check_failed' };
+  // je Zieladresse und je IP über alle Checks hinweg
+  const reserved = await reserveVerifyMail(c, e, opts.ip ? hashIp(opts.ip) : null, opts.consent === true);
+  if (!reserved) return { error: 'rate_limited' };
+  const release = () => db.delete(funnelEvent).where(eq(funnelEvent.id, reserved));
 
   const code = randomToken(32);
+  const ready = c.status === 'ready';
   // nur setzen, wenn seit dem Lesen niemand anders gesendet hat (Doppelklick)
   // Einwilligung gilt nur für genau diese Adresse: bei jeder neuen Eingabe neu setzen bzw. löschen (nie vorangekreuzt)
   const consent = opts.consent === true ? { marketingConsentAt: new Date(), marketingConsentVersion: CHECK_CONSENT_VERSION } : { marketingConsentAt: null, marketingConsentVersion: null };
-  const claimed = await db.update(checkRequest).set({ email: e, verifyCodeHash: sha256hex(code), verifySentAt: new Date(), ...consent })
+  // Fertiger Check: Die Fertig-Mail mit dem Link soll nach der Bestätigung noch kommen – auch bei Cache-Treffern, die
+  // beim Anlegen als „schon verschickt“ markiert werden (ohne Adresse gab es dort nichts zu senden).
+  const resend = ready ? { readyMailSentAt: null } : {};
+  const claimed = await db.update(checkRequest).set({ email: e, verifyCodeHash: sha256hex(code), verifySentAt: new Date(), ...consent, ...resend })
     .where(and(eq(checkRequest.id, c.id), c.verifySentAt ? eq(checkRequest.verifySentAt, c.verifySentAt) : isNull(checkRequest.verifySentAt), isNull(checkRequest.emailVerifiedAt)))
     .returning({ id: checkRequest.id });
-  if (!claimed.length) return { error: 'rate_limited' };
+  if (!claimed.length) { await release(); return { error: 'rate_limited' }; }
   const verifyUrl = `${publicUrl()}/check/${encodeURIComponent(c.token)}/bestaetigen?code=${encodeURIComponent(code)}`;
   try {
-    await sendMail({ to: e, ...mailTemplates.checkVerify({ lang: c.locale === 'en' ? 'en' : 'de', domain: c.domain, verifyUrl, consent: opts.consent === true }) });
+    await sendMail({ to: e, ...mailTemplates.checkVerify({ lang: c.locale === 'en' ? 'en' : 'de', domain: c.domain, verifyUrl, consent: opts.consent === true, ready }) });
   } catch (err) {
-    // erneutes Senden sofort erlauben
+    // erneutes Senden sofort erlauben, die nicht verschickte Mail zählt nicht
     await db.update(checkRequest).set({ verifySentAt: null }).where(eq(checkRequest.id, c.id));
+    await release();
     void notifyOps(`Bestätigungsmail für Check ${c.domain} nicht versendet: ${errText(err)}`);
     throw err;
   }
-  await trackEvent('check_email_submitted', { checkId: c.id, props: { consent: opts.consent === true, status: c.status } });
+  if (ready) await trackEvent('result_email_submitted', { checkId: c.id, props: { consent: opts.consent === true } });
   if (opts.consent === true) await trackEvent('check_consent_given', { checkId: c.id, props: { version: CHECK_CONSENT_VERSION, with: 'email' } });
   return { ok: true };
+}
+
+/**
+ * Bestätigungslink prüfen, ohne zu bestätigen (die Seite hinter dem Link zeigt erst einen Knopf – Mail-Scanner, die Links
+ * abrufen, dürfen das Double-Opt-in nicht auslösen). `domain` und maskierte Adresse nur bei gültigem Code.
+ */
+export async function peekCheckEmailCode(token: string, code: string): Promise<{ state: 'valid'; domain: string; emailMasked: string | null } | { state: 'verified' | 'expired' | 'invalid' }> {
+  const c = await byToken(token);
+  if (!c || !c.verifyCodeHash || !c.verifySentAt) return { state: 'invalid' };
+  if (typeof code !== 'string' || !code || code.length > 200 || !safeEqual(sha256hex(code), c.verifyCodeHash)) return { state: 'invalid' };
+  if (c.emailVerifiedAt) return { state: 'verified' };
+  if (Date.now() - c.verifySentAt.getTime() > VERIFY_CODE_TTL_MS) return { state: 'expired' };
+  return { state: 'valid', domain: c.domain, emailMasked: maskEmail(c.email) };
 }
 
 // Einwilligung gibt es nur zusammen mit der Adresse (submitCheckEmail): Die Bestätigungsmail nennt sie, der Klick
@@ -257,7 +314,16 @@ export async function verifyCheckEmail(token: string, code: string): Promise<{ o
   // Die Bestätigung schaltet nur die Fertig-Mail frei (processChecks verschickt sie, sobald der Check fertig ist –
   // auch wenn er schon vor dem Klick fertig wurde). Gemessen wird ohnehin.
   const set: Partial<typeof checkRequest.$inferInsert> = { emailVerifiedAt: now, ...(c.status === 'awaiting_email' ? await legacyRelease(c) : {}) };
-  await db.update(checkRequest).set(set).where(and(eq(checkRequest.id, c.id), isNull(checkRequest.emailVerifiedAt)));
+  // Nur bestätigen, wenn noch genau der geprüfte Code am Check hängt: Wird zwischen Lesen und Schreiben eine andere Adresse
+  // eingetragen (neuer Code), darf dieser Klick sie – und ihre Einwilligung – nicht mitbestätigen.
+  const confirmed = await db.update(checkRequest).set(set)
+    .where(and(eq(checkRequest.id, c.id), eq(checkRequest.verifyCodeHash, c.verifyCodeHash), isNull(checkRequest.emailVerifiedAt)))
+    .returning({ id: checkRequest.id });
+  if (!confirmed.length) {
+    // inzwischen bestätigt (Doppelklick mit demselben Code) ist in Ordnung – sonst passt der Code nicht mehr
+    const [now2] = await db.select({ hash: checkRequest.verifyCodeHash, at: checkRequest.emailVerifiedAt }).from(checkRequest).where(eq(checkRequest.id, c.id));
+    return now2?.at && now2.hash === c.verifyCodeHash ? { ok: true } : { error: 'code_invalid' };
+  }
   await trackEvent('check_verified', { checkId: c.id, props: { reused: !!c.reusedFromId, status: c.status } });
   if (set.status === 'ready') await trackEvent('check_ready', { checkId: c.id, props: { reused: true } });
   // schon fertig geworden, bevor der Link geklickt wurde → Fertig-Mail sofort (nicht erst im nächsten Worker-Durchgang)
@@ -377,7 +443,7 @@ export async function getCheckView(token: string): Promise<CheckView | null> {
   return {
     // awaiting_email (Altbestand) gibt der Worker frei → in der Ansicht wie „eingereiht“ (mit Auto-Aktualisierung)
     token: c.token, status: (c.status === 'awaiting_email' ? 'queued' : c.status) as CheckStatus, url: c.url, domain: c.domain, locale,
-    emailMasked: maskEmail(c.email), emailVerified: !!c.emailVerifiedAt,
+    emailMasked: maskEmail(c.email), emailVerified: !!c.emailVerifiedAt, emailOpen: checkEmailOpen(c),
     createdAt: c.createdAt.toISOString(), readyAt: c.readyAt?.toISOString() ?? null,
     error: c.status === 'failed' || c.status === 'blocked' ? errorKey(c.error) ?? 'failed' : null,
     progress: await checkProgress(c), summary, freeRecommendations,
@@ -416,12 +482,79 @@ export async function trackCheckoutOpened(token: string, tier: string): Promise<
   if (c) await trackEvent('checkout_opened', { checkId: c.id, props: { tier: tier.slice(0, 20) } });
 }
 
+/** Score-Bänder der Ergebnisseite (hosted/estimate scoreBand) und Quellen der Klicks – nur diese Werte landen in den Funnel-Daten. */
+export const RESULT_BANDS = ['none', 'zero', 'low', 'mid', 'high'] as const;
+export const BUY_CLICK_SOURCES = ['bar', 'preview', 'card'] as const;
+export const SAMPLE_SOURCES = ['preview', 'card', 'home'] as const;
+const tierOf = (t: string | null | undefined) => (t === 'compact' || t === 'strategy' ? t : undefined);
+
+/** Schlanker Blick auf einen Check (Domain, Status, schon gekauft?) – für Seiten, die nur das brauchen (Registrierung, Bestätigung). */
+export async function checkBrief(token: string): Promise<{ domain: string; status: string; purchased: boolean } | null> {
+  if (typeof token !== 'string' || token.length < 20 || token.length > 100) return null;
+  const [c] = await db.select({ id: checkRequest.id, domain: checkRequest.domain, status: checkRequest.status }).from(checkRequest).where(eq(checkRequest.token, token));
+  return c ? { domain: c.domain, status: c.status, purchased: await checkPurchased(c.id) } : null;
+}
+
+/** Funnel: Ergebnisseite eines fertigen Checks gesehen – einmal je Check, mit Score-Band (keine weiteren Daten). */
+export async function markResultViewed(token: string, band: string): Promise<void> {
+  const c = await byToken(token);
+  if (!c || c.status !== 'ready') return;
+  const b = (RESULT_BANDS as readonly string[]).includes(band) ? band : 'none';
+  await trackEventOnce('result_viewed', { checkId: c.id, props: { band: b, reused: !!c.reusedFromId } });
+}
+
+/** Funnel: Klick Richtung Kauf auf der Ergebnisseite (Leiste, Berichtsvorschau oder Kaufkarte mit Stufe) – einmal je Check und Quelle. */
+export async function trackBuyClick(token: string, input: { source: string; tier?: string | null }): Promise<void> {
+  if (!(BUY_CLICK_SOURCES as readonly string[]).includes(input.source)) return;
+  const c = await byToken(token);
+  if (!c || c.status !== 'ready') return;
+  await trackEventOnce('buy_click', { checkId: c.id, props: { tier: tierOf(input.tier) } }, { match: { source: input.source } });
+}
+
+/** Funnel: Registrierung aus der Kaufstrecke eines fertigen Checks geöffnet – einmal je Check. */
+export async function trackSignupStarted(token: string, tier?: string | null): Promise<void> {
+  const c = await byToken(token);
+  if (!c || c.status !== 'ready') return;
+  await trackEventOnce('signup_started', { checkId: c.id, props: { tier: tierOf(tier) } });
+}
+
+/** Funnel: Konto angelegt (aus dem Hook der Kontoanlage – genau einmal je Konto). Mit Check, wenn die Registrierung aus dessen Kaufstrecke kam. */
+export async function trackSignupDone(input: { userId: string; checkToken?: string | null; tier?: string | null }): Promise<void> {
+  const c = input.checkToken ? await byToken(input.checkToken) : null;
+  await trackEvent('signup_done', { checkId: c?.id, userId: input.userId, props: { tier: tierOf(input.tier) } });
+}
+
+/**
+ * Funnel: Beispielbericht geöffnet. Aus einem Check (Vorschau, Kaufkarte) einmal je Check und Quelle; von der Startseite
+ * einmal je IP-Schlüssel und Tag (`ipHash` = hashIp, nie die IP selbst).
+ */
+export async function trackSampleOpened(input: { source: string; checkToken?: string | null; ipHash?: string | null }): Promise<void> {
+  if (!(SAMPLE_SOURCES as readonly string[]).includes(input.source)) return;
+  if (input.source === 'home') {
+    await trackEventOnce('sample_report_opened', {}, { match: { source: 'home', via: input.ipHash || hashIp(NO_IP_KEY) }, withinMs: DAY_MS });
+    return;
+  }
+  const c = input.checkToken ? await byToken(input.checkToken) : null;
+  if (!c || c.status !== 'ready') return;
+  await trackEventOnce('sample_report_opened', { checkId: c.id }, { match: { source: input.source } });
+}
+
+/**
+ * Fertige Checks, deren Fertig-Mail noch aussteht (auch Wiederholung nach Versandfehler): bestätigte Adresse und entweder
+ * frisch fertig oder frisch bestätigt – jeweils höchstens einen Tag lang, damit eine dauerhaft unzustellbare Mail den
+ * Worker nicht ewig beschäftigt. „Frisch bestätigt“ deckt Adressen ab, die erst Tage nach dem Fertigwerden hinterlassen wurden.
+ */
+const readyMailDue = () => and(
+  eq(checkRequest.status, 'ready'), isNull(checkRequest.readyMailSentAt), sql`${checkRequest.emailVerifiedAt} is not null`,
+  or(gte(checkRequest.readyAt, since(DAY_MS)), gte(checkRequest.emailVerifiedAt, since(DAY_MS))),
+);
+
 /** Laufen Checks, die der Worker zügig weiterbringen soll? (kürzeres Schleifen-Intervall) */
 export async function hasActiveChecks(): Promise<boolean> {
   const n = await db.$count(checkRequest, inArray(checkRequest.status, ['discovering', 'awaiting_email', 'queued', 'measuring']));
   if (n > 0) return true;
   // fertige Checks, deren Mail noch aussteht
-  return (await db.$count(checkRequest, and(eq(checkRequest.status, 'ready'), isNull(checkRequest.readyMailSentAt), sql`${checkRequest.emailVerifiedAt} is not null`))) > 0;
+  return (await db.$count(checkRequest, readyMailDue())) > 0;
 }
 
 /** Wartet Check-Arbeit, für die der Worker eine lange Berichts-Messung unterbrechen soll? (Discovery oder Einreihen) */
@@ -569,13 +702,27 @@ async function finishMeasurement(c: Check, log: (m: string) => void) {
 
 async function sendReadyMail(c: Check, log: (m: string) => void) {
   if (!c.email || !c.emailVerifiedAt) return;
-  const total = (c.summary as CheckSummary | null)?.recommendationsTotal ?? 0;
+  const summary = c.summary as CheckSummary | null;
+  const total = summary?.recommendationsTotal ?? 0;
   // erst beanspruchen, dann senden: Worker und Bestätigungslink können gleichzeitig hier ankommen → nur einer sendet
   const claimed = await db.update(checkRequest).set({ readyMailSentAt: new Date() })
     .where(and(eq(checkRequest.id, c.id), isNull(checkRequest.readyMailSentAt))).returning({ id: checkRequest.id });
   if (!claimed.length) return;
   try {
-    await sendMail({ to: c.email, ...mailTemplates.checkReady({ lang: c.locale === 'en' ? 'en' : 'de', domain: c.domain, checkUrl: `${publicUrl()}/check/${encodeURIComponent(c.token)}`, recommendationsTotal: total }) });
+    // Inhalt wie der Kopf der Ergebnisseite: Überschrift des Score-Bands, „genannt in X von Y“, Zahl der Lücken. Von den
+    // Maßnahmen nur die Anzahl – Titel und Texte der gesperrten stehen auch in der Mail nicht.
+    const est = summary ? visibilityEstimate(summary, CHECK_SCOPE.minResponsesForScore) : null;
+    // gleiche Basis wie die Summary; gekappt, damit „genannt“ und „Lücken“ zusammen nie mehr als alle Antworten ergeben
+    const found = summary && c.collectionId ? pickFindings(await loadAnswers(c.collectionId), { simulated: !!summary.simulated }).gapAnswers : 0;
+    const gaps = est ? Math.min(found, Math.max(0, est.responses - est.mentioned)) : 0;
+    const band = est ? scoreBand(est) : 'none';
+    await sendMail({ to: c.email, ...mailTemplates.checkReady({
+      lang: c.locale === 'en' ? 'en' : 'de', domain: c.domain, checkUrl: `${publicUrl()}/check/${encodeURIComponent(c.token)}`, recommendationsTotal: total,
+      ...(summary && est && band !== 'none' ? {
+        result: { brandName: summary.brand.name || c.domain, mentioned: est.mentioned, responses: est.responses, gapAnswers: gaps, headline: headlineKey(band, gaps, !!summary.topCompetitor) },
+      } : {}),
+      priceFromCents: hostedConfig().priceCents.compact, simulated: !!summary?.simulated,
+    }) });
   } catch (e) {
     // Anspruch zurückgeben → nächster Worker-Durchgang versucht es erneut
     await db.update(checkRequest).set({ readyMailSentAt: null }).where(eq(checkRequest.id, c.id));
@@ -636,7 +783,10 @@ export async function processCheckReminders(opts: { log?: (m: string) => void; s
   const due = await db.select().from(checkRequest).where(and(
     eq(checkRequest.status, 'ready'), isNull(checkRequest.reminderSentAt), sql`${checkRequest.marketingConsentAt} is not null`,
     sql`${checkRequest.emailVerifiedAt} is not null`, sql`${checkRequest.email} is not null`,
-    lte(checkRequest.readyAt, new Date(now - CHECK_REMINDER_HOURS * 3600_000)), gte(checkRequest.readyAt, new Date(now - CHECK_REMINDER_HOURS * 3600_000 - CHECK_REMINDER_WINDOW_MS)),
+    // 24 h nach dem späteren von „fertig“ und „bestätigt“ (Double-Opt-in abgeschlossen): Wer die Adresse erst auf der
+    // fertigen Ergebnisseite hinterlässt, bekommt die Erinnerung nicht direkt hinter der Fertig-Mail
+    sql`greatest(${checkRequest.readyAt}, ${checkRequest.emailVerifiedAt}) <= ${new Date(now - CHECK_REMINDER_HOURS * 3600_000).toISOString()}::timestamptz`,
+    sql`greatest(${checkRequest.readyAt}, ${checkRequest.emailVerifiedAt}) >= ${new Date(now - CHECK_REMINDER_HOURS * 3600_000 - CHECK_REMINDER_WINDOW_MS).toISOString()}::timestamptz`,
   )).limit(50);
   for (const c of due) {
     if (opts.shouldStop?.()) return;
@@ -669,10 +819,8 @@ export async function processChecks(opts: ProcessChecksOptions = {}): Promise<vo
   const discovering = list.filter((c) => c.status === 'discovering');
   for (let i = 0; i < discovering.length; i += DISCOVERY_PARALLEL) await Promise.all(discovering.slice(i, i + DISCOVERY_PARALLEL).map(step));
   for (const c of list) if (c.status !== 'discovering') await step(c);
-  // Fertig-Mails (auch Wiederholung nach Versandfehler), höchstens einen Tag lang
-  const mails = await db.select().from(checkRequest).where(and(
-    eq(checkRequest.status, 'ready'), isNull(checkRequest.readyMailSentAt), sql`${checkRequest.emailVerifiedAt} is not null`, gte(checkRequest.readyAt, since(DAY_MS)),
-  )).limit(50);
+  // Fertig-Mails (auch Wiederholung nach Versandfehler), höchstens einen Tag lang nach Fertigwerden bzw. Bestätigung
+  const mails = await db.select().from(checkRequest).where(readyMailDue()).limit(50);
   for (const c of mails) { if (stop()) return; await sendReadyMail(c, log); }
   // Erinnerung 24 h nach dem Ergebnis (nur mit Einwilligung, ohne Kauf)
   await processCheckReminders({ log, shouldStop: stop });
