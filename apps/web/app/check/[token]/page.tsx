@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { domainsWithLogo, engineLabels } from '@askmetry/core';
+import { domainsWithLogo } from '@askmetry/core';
 import { CHECK_SCOPE, REPORT_SCOPE } from '@askmetry/core/hosted/config';
-import { scoreVerdict } from '@askmetry/core/present';
+import { engineName, scoreVerdict } from '@askmetry/core/present';
 import type { CheckView } from '@askmetry/core/hosted/types';
 import { AutoRefresh } from '@/components/auto-refresh';
 import { BrandMark } from '@/components/brand-mark';
@@ -181,7 +181,7 @@ async function Teaser({ view, canceled, verified }: { view: CheckView; canceled:
   const chatgptPrompts = Math.min(s.prompts, CHECK_SCOPE.engineMaxPrompts.chatgpt ?? s.prompts);
   // Methodentext nennt nur KI-Suchen, die in diesem Check geantwortet haben (ältere Checks, Ausfall einer KI)
   const answered = (s.engines ?? []).filter((e) => e.responses > 0).map((e) => e.engine);
-  const askedAll = answered.filter((e) => e !== 'chatgpt').map((e) => (engineLabels as Record<string, string>)[e] ?? e);
+  const askedAll = answered.filter((e) => e !== 'chatgpt').map((e) => engineName(e, locale));
 
   return (
     <div className="space-y-10" data-testid="check-ready">

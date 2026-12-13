@@ -27,7 +27,7 @@ const check: typeof de = {
       competitors: 'Find competitors',
       questions: 'Write customer questions',
       chatgpt: 'Ask ChatGPT',
-      gemini: 'Ask Google Gemini',
+      gemini: 'Ask Gemini',
       perplexity: 'Ask Perplexity',
       google_aio: 'Check Google AI Overviews',
       google_ai_mode: 'Check Google AI Mode',

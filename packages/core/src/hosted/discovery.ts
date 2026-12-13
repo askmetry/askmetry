@@ -235,7 +235,8 @@ export function fakeDiscovery(domain: string, lang: Lang = 'de'): DiscoveryResul
   ];
   const en = de.map((q, i) => `Question ${i + 1} about ${label}: ${q}`);
   return {
-    brandName: name, description: null, kind: null, topic: lang === 'en' ? 'General' : 'Allgemein',
+    // wie die echte Discovery mit Angebot und Typ – sonst zeigt der Arbeitsbereich die Rückfrage „Was bietet … an?“
+    brandName: name, description: lang === 'en' ? `${name} is a demo provider for small businesses (simulated profile).` : `${name} ist ein Demo-Anbieter für kleine Unternehmen (simuliertes Profil).`, kind: 'provider', topic: lang === 'en' ? 'General' : 'Allgemein',
     competitors, prompts: (lang === 'en' ? en : de).slice(0, CHECK_SCOPE.generated), topics: FAKE_TOPICS[lang], costUsd: 0, source: 'mock',
   };
 }

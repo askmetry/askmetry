@@ -529,6 +529,22 @@ async function toView(r: Report): Promise<ReportView> {
   };
 }
 
+/**
+ * Ergebnis des Schnell-Checks, aus dem dieser Arbeitsbereich entstanden ist (für den Hinweis in der Übersicht, warum
+ * der Berichtswert abweicht). null ohne Check oder bei simulierten Checks ohne Antworten.
+ */
+export async function checkResultForWorkspace(workspaceId: string): Promise<{ mentioned: number; responses: number } | null> {
+  const [row] = await db.select({ summary: checkRequest.summary }).from(report)
+    .innerJoin(checkRequest, eq(checkRequest.id, report.checkId))
+    .where(and(eq(report.workspaceId, workspaceId), isNotNull(checkRequest.summary))).orderBy(asc(report.createdAt)).limit(1);
+  const s = row?.summary as { responses?: number; responsesMentioned?: number; visibility?: number } | null | undefined;
+  const responses = Math.max(0, Math.floor(Number(s?.responses ?? 0)));
+  if (!responses) return null;
+  // ältere Checks kennen responsesMentioned nicht → wie der Teaser aus dem Anteil ableiten
+  const mentioned = Math.round(Number(s?.responsesMentioned ?? (s?.visibility ?? 0) * responses));
+  return { responses, mentioned: Math.min(responses, Math.max(0, Number.isFinite(mentioned) ? mentioned : 0)) };
+}
+
 /** Berichte eines Arbeitsbereichs, neueste zuerst (ohne abgebrochene Checkouts). Berechtigung prüft der Aufrufer. */
 export async function reportsForWorkspace(workspaceId: string): Promise<ReportView[]> {
   const rows = await db.select().from(report).where(and(eq(report.workspaceId, workspaceId), ne(report.status, 'canceled'))).orderBy(desc(report.createdAt));
