@@ -27,6 +27,23 @@ const password = `Rundgang-${stamp}-pw!`;
 let n = 0;
 const log = (m) => console.log(`[${new Date().toLocaleTimeString('de-DE')}] ${m}`);
 const index = [];
+/**
+ * Textlast: sichtbare Wörter (innerText) des Hauptinhalts bzw. eines Bausteins. Eingeklapptes zählt nicht mit –
+ * gezählt wird, was jemand ohne Klick lesen müsste. Landet als `words` in index.json und je Abschnitt in woerter.json.
+ */
+const countWords = (text) => String(text ?? '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+async function wordsOf(page, selector = 'main') {
+  const el = page.locator(selector).first();
+  if (!(await el.count().catch(() => 0))) return selector === 'main' ? wordsOf(page, 'body') : null;
+  return countWords(await el.innerText().catch(() => ''));
+}
+const sections = {};
+async function sectionWords(page, key, map) {
+  const out = {};
+  for (const [name, sel] of Object.entries(map)) out[name] = await wordsOf(page, sel);
+  sections[key] = out;
+  fs.writeFileSync(path.join(SHOTS, 'woerter.json'), JSON.stringify(sections, null, 2));
+}
 async function shot(page, name, note = '') {
   const file = `${String(++n).padStart(2, '0')}-${name}.jpg`;
   // Fenster auf volle Seitenhöhe ziehen statt zusammengesetzter Aufnahme: die mitlaufende Kopfzeile bleibt oben.
@@ -37,7 +54,7 @@ async function shot(page, name, note = '') {
   await page.waitForTimeout(250);
   await page.screenshot({ path: path.join(SHOTS, file), type: 'jpeg', quality: 82 });
   await page.setViewportSize({ width: 1280, height: 900 });
-  index.push({ file, note, url: page.url().replace(BASE, '') });
+  index.push({ file, note, url: page.url().replace(BASE, ''), words: await wordsOf(page) });
   fs.writeFileSync(path.join(SHOTS, 'index.json'), JSON.stringify(index, null, 2));
   log(`Screenshot ${file}${note ? ` – ${note}` : ''}`);
 }
@@ -92,7 +109,9 @@ const local = (u) => { const x = new URL(u); return `${BASE}${x.pathname}${x.sea
 const linkWith = (m, part) => m.links.find((l) => l.includes(part));
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
-const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, locale: 'de-DE' });
+// WT_IP (optional): Absender-IP für diesen Lauf (x-forwarded-for). Nötig, wenn am selben Tag schon mehrere Läufe die
+// 24-h-Grenze der Mail-Benachrichtigung je Anschluss ausgeschöpft haben – sonst fehlen die Bilder der Check-Mails.
+const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, locale: 'de-DE', ...(process.env.WT_IP ? { extraHTTPHeaders: { 'x-forwarded-for': process.env.WT_IP } } : {}) });
 await context.addCookies([{ name: 'askmetry_locale', value: 'de', url: BASE }]);
 const page = await context.newPage();
 page.on('dialog', (d) => d.accept());
@@ -110,11 +129,12 @@ async function mailShot(m, name) {
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const head = `<div style="font:14px system-ui;padding:16px 24px;background:#f3f4f6;border-bottom:1px solid #d1d5db;color:#111"><b>Betreff:</b> ${esc(m.subject)}<br><b>Von:</b> ${esc(m.from)}<br><b>An:</b> ${esc(m.to)}${(m.attachments ?? []).length ? `<br><b>Anhang:</b> ${esc(m.attachments.map((a) => a.filename).join(', '))}` : ''}</div>`;
   await p.setContent(m.html, { waitUntil: 'load' }).catch(() => {});
+  const words = countWords(await p.locator('body').innerText().catch(() => ''));
   await p.evaluate((h) => { document.body.insertAdjacentHTML('afterbegin', h); document.documentElement.style.height = 'auto'; document.body.style.height = 'auto'; document.body.style.minHeight = '0'; }, head);
   await p.waitForTimeout(200);
   const file = `${String(++n).padStart(2, '0')}-${name}.jpg`;
   await p.screenshot({ path: path.join(SHOTS, file), fullPage: true, type: 'jpeg', quality: 82 });
-  index.push({ file, note: `Mail: ${m.subject}`, url: 'E-Mail' });
+  index.push({ file, note: `Mail: ${m.subject}`, url: 'E-Mail', words });
   fs.writeFileSync(path.join(SHOTS, 'index.json'), JSON.stringify(index, null, 2));
   log(`Screenshot ${file} – Mail „${m.subject}“`);
   await mailContext.close();
@@ -155,6 +175,10 @@ try {
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });
   const homeHeight = await page.evaluate(() => document.documentElement.scrollHeight);
   await shot(page, 'startseite', `Startseite (${homeHeight} px hoch bei 1280 px Breite)`);
+  await sectionWords(page, 'startseite', {
+    gesamt: 'main', hero: 'main > section:first-of-type', massnahmen: '#massnahmen', 'so-gehts': '#so-gehts', preise: '#preise',
+    methode: '#methode', vertrauen: 'section[aria-labelledby="vertrauen-titel"]', faq: '#faq', abschluss: '#start',
+  });
   await page.locator('input[name="url"]').first().fill(SITE);
   await page.locator('input[name="url"]').first().scrollIntoViewIfNeeded();
   await shot(page, 'startseite-url-eingegeben', 'URL eingetragen');
@@ -197,6 +221,11 @@ try {
   await page.locator('[data-testid="buy-strategy"]').waitFor({ timeout: 60_000 });
   await shotView(page, 'check-ergebnis-oben', 'Ergebnis: erster Bildschirm (Urteil, Score, erster Befund)');
   await shot(page, 'check-ergebnis', 'Ergebnis des Schnell-Checks (ganze Seite)');
+  await sectionWords(page, 'ergebnis', {
+    gesamt: '[data-testid="check-ready"]', kopf: '#teaser-head', befunde: '[data-testid="check-findings"]', warum: '[data-testid="check-why"]',
+    massnahme: 'section[aria-labelledby="t-recs"]', vorschau: '[data-testid="teaser-locked"]', kaufoptionen: '#kaufen',
+    mail: '[data-testid="check-save"]', fragen: '[data-testid="check-questions"]', methode: '[aria-labelledby="t-method"], [data-testid="check-method"]',
+  });
   await shotPart(page, '[data-testid="check-why"]', 'check-warum-das-zaehlt', '„Warum das zählt“ mit Quelle');
   // Beispielseiten werden erst beim Hinscrollen geladen (loading="lazy") – vor der Aufnahme abwarten
   const imagesLoaded = (p, sel) => p.waitForFunction((s) => [...document.querySelectorAll(`${s} img`)].every((i) => i.complete && i.naturalWidth > 0), sel, { timeout: 10_000 }).catch(() => log('Beispielseiten nicht geladen'));
@@ -308,6 +337,12 @@ try {
   await page.locator('[data-testid="buy-form"]').waitFor({ timeout: 30_000 });
   await page.waitForLoadState('networkidle').catch(() => {});
   await shot(page, 'kaufen', 'Kaufformular Standortbestimmung mit Lieferadresse (noch unbestätigt)');
+  // Handy: Preis und Bestellformular stehen vor „Das ist enthalten“ (gleiche Sitzung, nur das Fenster ist schmal)
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  const formTop = await page.locator('[data-testid="buy-form"]').boundingBox();
+  await shotView(page, 'kaufen-handy', `Handy (390 × 844): Kaufformular beginnt bei ${Math.round(formTop?.y ?? -1)} px`);
+  await page.setViewportSize({ width: 1280, height: 900 });
   const am = await waitMail((m) => m.links.some((l) => l.includes('/api/auth/verify-email'))).catch(() => null);
   if (am) await mailShot(am, 'mail-konto-bestaetigen');
   await page.locator('input[name="b2b"]').check();

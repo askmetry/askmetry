@@ -50,8 +50,8 @@ export const mailTemplates = {
         heading: 'Confirm your email address',
         intro: [
           { text: i.ready
-            ? `Your free quick check for ${domain} on Askmetry is ready, and you asked us to email you the link to the result. Please confirm your email address – then we’ll send you the link right away.`
-            : `You started a free quick check for ${domain} on Askmetry. You asked us to email you when it’s ready. Please confirm your email address – then we’ll send you the result as soon as it’s done.` },
+            ? `Your quick check for ${domain} is ready. Confirm your email address – then we’ll send you the link right away.`
+            : `Your quick check for ${domain} is running. Confirm your email address – then we’ll send you the result as soon as it’s done.` },
           ...(i.consent ? [{ text: 'You also agreed that we may remind you of your results and send you tips. Confirming covers that too – you can unsubscribe from any of these emails.' }] : []),
         ],
         button: { label: 'Confirm email', url: i.verifyUrl },
@@ -63,8 +63,8 @@ export const mailTemplates = {
       heading: 'Bestätige deine E-Mail-Adresse',
       intro: [
         { text: i.ready
-          ? `Dein kostenloser Schnell-Check für ${domain} bei Askmetry ist fertig, und du möchtest den Link zum Ergebnis per Mail bekommen. Bestätige bitte kurz deine E-Mail-Adresse – dann schicken wir dir den Link sofort.`
-          : `Du hast für ${domain} einen kostenlosen Schnell-Check bei Askmetry gestartet. Du möchtest per Mail Bescheid bekommen, wenn er fertig ist. Bestätige bitte kurz deine E-Mail-Adresse – dann schicken wir dir das Ergebnis, sobald es da ist.` },
+          ? `Dein Schnell-Check für ${domain} ist fertig. Bestätige deine E-Mail-Adresse – dann schicken wir dir den Link sofort.`
+          : `Dein Schnell-Check für ${domain} läuft. Bestätige deine E-Mail-Adresse – dann schicken wir dir das Ergebnis, sobald es da ist.` },
         ...(i.consent ? [{ text: 'Außerdem hast du zugestimmt, dass wir dich an deine Ergebnisse erinnern und dir Tipps schicken. Mit der Bestätigung gilt auch das – abbestellen kannst du in jeder dieser Mails.' }] : []),
       ],
       button: { label: 'E-Mail bestätigen', url: i.verifyUrl },
@@ -162,10 +162,8 @@ export const mailTemplates = {
           ...simulatedNote(lang, i.simulated),
           ...(r ? [{ text: `AI visibility: ${r.score} out of 100 – mentioned in ${r.x} of ${r.y} answers.` }] : []),
           ...(first ? [{ text: `Start here: ${first}.` }] : []),
-          { text: i.remeasure
-            ? `We asked the same questions again. The report shows what has changed since the last measurement – and which actions to take next.`
-            : `The report shows how often AI search engines mention ${brand}, who is ahead of you, which sources they rely on – and what to do next.` },
-          { text: 'The PDF is attached to this email, ready to forward or print. Online you’ll find every action with steps and a ready-made prompt for your AI assistant.' },
+          ...(i.remeasure ? [{ text: 'Same questions as last time – the report shows what has changed.' }] : []),
+          { text: 'The PDF is attached. Online you’ll find every action with steps and a ready-made prompt.' },
         ],
         button: { label: 'Open report', url: i.reportUrl },
       }, `${sim}${i.remeasure ? `Follow-up measurement for ${brand} is ready` : `${tier} for ${brand} is ready`}`);
@@ -178,10 +176,8 @@ export const mailTemplates = {
         ...simulatedNote(lang, i.simulated),
         ...(r ? [{ text: `KI-Sichtbarkeit: ${r.score} von 100 – in ${r.x} von ${r.y} Antworten genannt.` }] : []),
         ...(first ? [{ text: `Fang hier an: ${first}.` }] : []),
-        { text: i.remeasure
-          ? 'Wir haben dieselben Fragen noch einmal gestellt. Im Bericht siehst du, was sich seit der letzten Messung verändert hat – und was als Nächstes dran ist.'
-          : `Im Bericht siehst du, wie oft KI-Suchen ${brand} nennen, wer vor dir liegt, auf welche Quellen sie sich stützen – und was du als Nächstes tun kannst.` },
-        { text: 'Das PDF hängt an dieser Mail – zum Weiterleiten und Ausdrucken. Online findest du alle Maßnahmen mit Schritten und einem fertigen Prompt für deine KI.' },
+        ...(i.remeasure ? [{ text: 'Dieselben Fragen wie beim letzten Mal – der Bericht zeigt, was sich verändert hat.' }] : []),
+        { text: 'Das PDF hängt an. Online findest du alle Maßnahmen mit Schritten und fertigem Prompt.' },
       ],
       button: { label: 'Bericht öffnen', url: i.reportUrl },
     }, `${sim}${i.remeasure ? `Nachmessung für ${brand} ist fertig` : `${tier} für ${brand} ist fertig`}`);
@@ -287,7 +283,7 @@ export const mailTemplates = {
       return build({
         lang, preheader: 'One click so your reports reliably reach you.',
         heading: 'Confirm your email address',
-        intro: [{ text: 'Thanks for signing up for Askmetry. Please confirm your email address – that way we know your reports and your password reset link reach you.' }],
+        intro: [{ text: 'Please confirm your email address – so your reports and password links reliably reach you.' }],
         button: { label: 'Confirm email', url: i.url },
         outro: [{ text: 'For security reasons the link is only valid for a limited time. If you didn’t sign up, just ignore this email.', muted: true }],
       }, 'Confirm your email address for Askmetry');
@@ -295,7 +291,7 @@ export const mailTemplates = {
     return build({
       lang, preheader: 'Ein Klick, damit deine Berichte sicher bei dir ankommen.',
       heading: 'Bestätige deine E-Mail-Adresse',
-      intro: [{ text: 'Danke für deine Anmeldung bei Askmetry. Bestätige bitte deine E-Mail-Adresse – so wissen wir, dass Berichte und der Link zum Zurücksetzen des Passworts bei dir ankommen.' }],
+      intro: [{ text: 'Bestätige bitte deine E-Mail-Adresse – so kommen Berichte und Passwort-Links sicher bei dir an.' }],
       button: { label: 'E-Mail bestätigen', url: i.url },
       outro: [{ text: 'Der Link ist aus Sicherheitsgründen nur begrenzt gültig. Wenn du dich nicht angemeldet hast, ignoriere diese Mail einfach.', muted: true }],
     }, 'Bestätige deine E-Mail-Adresse für Askmetry');

@@ -24,7 +24,7 @@ const marketing: typeof de = {
   hero: {
     eyebrow: 'AI visibility · Concrete actions · No subscription',
     title: 'Does ChatGPT mention your company – or your competitors?',
-    sub: 'Enter your website. In 2–3 minutes you’ll see for which customer questions AI search engines like ChatGPT, Gemini and Google AI mention you, where others are ahead – and what exactly you can do about it.',
+    sub: 'Enter your website. In 2–3 minutes you’ll see where ChatGPT, Gemini and Google AI mention you, where others are ahead – and what you can do.',
     statSource: 'Source',
     priceLine: (from: string) => `Reports from ${from} excl. VAT, one-off. No subscription.`,
     points: ['Free quick check', 'No account, no email', 'Hosted in Germany'],
@@ -34,7 +34,6 @@ const marketing: typeof de = {
     placeholder: 'your-company.com',
     submit: 'Check now for free',
     submitting: 'Starting …',
-    hint: 'Free, no account, no email. An agent works through its checklist for 2–3 minutes – you watch and see the result right away.',
     errors: {
       empty: 'Please enter your website address, e.g. your-company.com.',
       invalid_url: "That doesn't look like a website address. Try something like your-company.com.",
@@ -61,19 +60,17 @@ const marketing: typeof de = {
     engineNames: { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', perplexity: 'Perplexity', google_aio: 'AI Overviews', google_ai_mode: 'AI Mode' },
   },
   measure: {
-    title: "Not just measuring: you get actions you can carry out",
-    sub: "Knowing that you're rarely mentioned doesn't help on its own. Askmetry derives from the measurement what you're missing – and what you can do about it.",
+    title: 'You get actions – not just numbers',
+    sub: 'Askmetry turns your measurement into what’s missing – and what to do about it.',
     kindsTitle: 'Typical actions',
     kinds: [
-      { cat: 'external', title: 'Get onto the right platforms', text: 'Directories, comparison sites and trade media the AIs rely on – and where you are not listed yet.' },
-      { cat: 'content', title: 'Missing pages and content', text: 'Comparison pages, answers to real customer questions, clear service pages an AI can cite.' },
-      { cat: 'community', title: 'Reviews and mentions', text: 'Where reviews and recommendations count in your industry and how to get more of them.' },
-      { cat: 'tech', title: 'Technical setup and structured data', text: 'Allow AI crawlers, add structured data (Schema.org) – written so you can hand it to your agency.' },
+      { cat: 'external', title: 'Get onto the right platforms', text: 'Directories, comparison sites and trade media the AIs cite.' },
+      { cat: 'content', title: 'Missing pages and content', text: 'Comparison pages, answers to customer questions, clear service pages.' },
+      { cat: 'community', title: 'Reviews and mentions', text: 'Where they count in your industry – and how to get more.' },
+      { cat: 'tech', title: 'Technical setup and structured data', text: 'Allow AI crawlers, add Schema.org – ready to hand to your agency.' },
     ],
-    basis: 'It is based on your measurement: which sources the AIs cite for your customer questions, who is listed there and what is missing on your website.',
-    plan: 'In the strategy report, the most important actions come as a 30-day plan: what to do in which week.',
+    plan: 'In the strategy report: the most important actions as a 30-day plan.',
     reportTitle: "What's in the report",
-    reportSub: 'Not a pile of data, but a to-do list: where you stand, why – and what to do next.',
     card: {
       label: 'What an action looks like',
       rank: 'Action 1 of 9',
@@ -82,7 +79,7 @@ const marketing: typeof de = {
       impactLabel: 'Impact',
       impact: 'High impact',
       whyTitle: 'Why',
-      why: 'For questions like "Which building services provider in Hamburg would you recommend?", ChatGPT and Google AI cite this site in 24% of answers. Providers A and B have a profile there, Nordwerk does not.',
+      why: 'ChatGPT and Google AI cite this site in 24% of answers. Providers A and B have a profile there, Nordwerk does not.',
       stepsTitle: 'How to do it',
       steps: [
         'Create a company profile on comparison-site-example.com or claim the existing one',
@@ -91,24 +88,22 @@ const marketing: typeof de = {
       ],
       promptTitle: 'Ready-made prompt for your AI assistant',
       prompt: 'Write a profile text for comparison-site-example.com for Nordwerk. Use the services listed on nordwerk-example.com …',
-      goal: 'Goal: Nordwerk is listed where the AIs get their answers to these questions.',
     },
   },
   how: {
     title: 'How it works',
-    sub: 'Enter your URL, watch the agent, see the result right away. Then decide whether you want the full report.',
     steps: [
       {
-        title: 'Enter your URL – the agent checks',
-        text: 'An agent reads your website, identifies your offering and competitors, drafts typical customer questions and asks ChatGPT, Gemini, Perplexity and Google (AI Overviews, AI Mode). You see live which item on its checklist it is working on.',
+        title: 'Enter your URL',
+        text: 'An agent works through its checklist – you watch live.',
       },
       {
         title: 'See the result right away',
-        text: 'After 2–3 minutes: your visibility score, how many improvement actions the agent found, and one of them as an example. No email, no account.',
+        text: 'Your visibility score, the number of actions – and one of them in full.',
       },
       {
         title: 'Carry out the actions',
-        text: 'The report gives you every action with its impact, steps and ready-made prompts, online and as a PDF by email. Do them yourself, with your AI assistant or your agency – and re-measure later to see what has changed.',
+        text: 'The report brings every action with steps and ready-made prompts – online and as a PDF.',
       },
     ],
     result: { score: 'AI visibility', found: '9 improvement actions found', example: 'e.g. create a listing on comparison-site-example.com' },
@@ -129,18 +124,18 @@ const marketing: typeof de = {
   },
   get: {
     items: [
-      { title: 'Concrete actions, sorted by impact', text: 'Each with a reason from your measurement, expected impact, steps and a ready-made prompt for your AI assistant.' },
-      { title: 'Where you stand, in one number', text: 'AI visibility from 0 to 100, per AI engine and compared with your competitors.' },
-      { title: 'Who gets mentioned instead of you', text: 'For every question: which brands the AIs mention and recommend – with every answer in full.' },
-      { title: 'Which sources the AIs rely on', text: 'The pages the answers are based on. Your competitors are often listed there, and you are not.' },
-      { title: 'PDF by email', text: 'Ready to forward to your boss, team or agency. Everything stays available online.' },
+      { title: 'Actions, sorted by impact', text: 'With a reason, steps and a ready-made prompt.' },
+      { title: 'Where you stand, in one number', text: 'AI visibility from 0 to 100, per AI engine.' },
+      { title: 'Who gets mentioned instead of you', text: 'Per question, with every answer in full.' },
+      { title: 'Which sources the AIs rely on', text: 'And where you are still missing there.' },
+      { title: 'PDF by email', text: 'Ready to forward to your boss, team or agency.' },
     ],
     copyPrompt: 'Copy prompt',
     cats: { content: 'Your content', external: 'Other websites', community: 'Community', tech: 'Technical' },
   },
   pricing: {
     title: 'Pricing',
-    sub: 'Pay once, no subscription. The quick check is free – decide afterwards.',
+    sub: 'Pay once, no subscription. The quick check is free.',
     beta: 'Beta price',
     instead: (list: string) => `regular price later ${list}`,
     net: 'excl. VAT, one-off',
@@ -150,7 +145,7 @@ const marketing: typeof de = {
     ctaNote: 'You can buy right after the quick check.',
     compact: {
       name: 'Baseline report',
-      for: 'The smaller entry point: where do you stand, and which actions help most?',
+      for: 'Where do you stand – and what helps most?',
       features: [
         '20 customer questions, each 2× in 6 AI engines (240 answers)',
         'Comparison with up to 3 competitors',
@@ -161,20 +156,19 @@ const marketing: typeof de = {
     },
     strategy: {
       name: 'Strategy report',
-      for: 'Your complete roadmap: every action grouped by topic, plus a 30-day plan with the most important steps.',
+      for: 'Your roadmap: every action grouped by topic, plus the 30-day plan.',
       highlight: '30-day plan: what to do in which week',
       features: [
         '60 customer questions grouped by topic, each 2× in 6 AI engines (720 answers)',
         'Comparison with up to 5 competitors',
-        'Sources per topic: where you should be present',
-        'All actions with steps and ready-made prompts',
-        'Everything in the baseline report, PDF by email',
+        'Sources per topic',
+        'Everything in the baseline report',
       ],
     },
     remeasure: {
       title: 'Re-measurement',
       text: (compact: string, strategy: string) =>
-        `After 2–3 months: the same questions again, with a before-and-after comparison. ${compact} for the baseline report, ${strategy} for the strategy report. Not included in the price – you decide later.`,
+        `The same questions after 2–3 months, with a before-and-after comparison. ${compact} for the baseline report, ${strategy} for the strategy report. Not included in the price.`,
     },
     compare: {
       title: 'For comparison',
@@ -185,29 +179,29 @@ const marketing: typeof de = {
       source: 'Typical market prices, own research, as of 11/2026.',
       us: 'Askmetry: baseline report + re-measurement',
       usPrice: (sum: string) => `${sum} excl. VAT`,
-      note: "Not equivalent: subscription tools measure continuously and pay off if you optimize every week. To get started, a solid measurement plus a re-measurement is enough for many.",
+      note: 'Not equivalent: subscription tools measure continuously. To get started, one measurement plus a re-measurement is enough for many.',
     },
     legal: 'All prices excl. VAT. Businesses only. Invoice with VAT shown (or a reverse-charge note).',
   },
   honest: {
     title: 'Measured honestly',
-    sub: "AI answers aren't a ranking with fixed positions. We show what was actually measured – and where the limits are.",
+    sub: 'We show what was measured – and where the limits are.',
     points: [
       {
         title: 'Real answers with live web search',
-        text: 'We ask ChatGPT, Claude, Gemini and Perplexity through their official APIs with web search turned on. For Google AI Overviews and AI Mode, we evaluate the actual Google results page.',
+        text: 'ChatGPT, Claude, Gemini and Perplexity through their official APIs with web search; for Google, the actual results page.',
       },
       {
         title: 'Asked repeatedly, variance shown',
-        text: "The same question doesn't always get the same answer. That's why we ask every question twice per AI and tell you how many answers each number is based on.",
+        text: 'Every question twice per AI. You see how many answers each number is based on.',
       },
       {
         title: 'The API is not the app',
-        text: "API answers come close to what the app shows, but they aren't identical: history, location and personalization are missing. Treat the numbers as a solid trend, not a screenshot.",
+        text: 'History, location and personalization are missing. The numbers are a solid trend, not a screenshot.',
       },
       {
         title: 'No guaranteed placements',
-        text: 'Nobody can guarantee mentions in AI answers. We only recommend actions a small team can carry out and that are backed by your measurement and current studies.',
+        text: 'Nobody can guarantee mentions. We only recommend actions a small team can carry out and that are backed by your measurement.',
       },
     ],
     notYet: 'Not included yet: Microsoft Copilot.',
@@ -216,12 +210,12 @@ const marketing: typeof de = {
     title: 'Hosted in Germany · open source',
     hosting: {
       title: 'Hosted in Germany',
-      text: 'Askmetry runs on servers in Germany (Hetzner), operated by lindotech GmbH, Hamburg. To measure, the questions are sent to the AI providers, partly processed in the US. No tracking cookies, no advertising or analytics tools; Cloudflare Turnstile protects the free check against bots. A data processing agreement is available online.',
+      text: 'Servers in Germany (Hetzner), operated by lindotech GmbH, Hamburg. The questions are sent to the AI providers, partly processed in the US. No tracking cookies, no advertising or analytics tools. Bot protection: Cloudflare Turnstile. A data processing agreement is available online.',
       avv: 'View the DPA',
     },
     oss: {
       title: 'Open source (AGPL)',
-      text: 'The code is open. You can see exactly how we measure – or run Askmetry yourself with your own API keys, including ongoing measurements.',
+      text: 'See how we measure – or run Askmetry yourself with your own API keys.',
       link: 'Code on GitHub',
     },
   },
@@ -276,7 +270,7 @@ const marketing: typeof de = {
   },
   final: {
     title: 'Find out what you can improve.',
-    sub: 'Enter your website. The agent checks it in 2–3 minutes – free, no email, with the result right in your browser.',
+    sub: 'Free, no email. Result in 2–3 minutes.',
   },
   footer: {
     claim: 'Measure and improve AI visibility – honestly, once, without a subscription.',

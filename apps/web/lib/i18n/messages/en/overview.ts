@@ -33,7 +33,7 @@ const overview: typeof de = {
   placementAlone: (named: number, n: number) => `Mentioned in ${named} of ${n} answers.`,
   firstMeasurement: 'First measurement – from the next one on, you’ll see the change here.',
   checkBefore: (mentioned: number, responses: number, n: number) =>
-    `In the quick check: mentioned in ${mentioned} of ${responses} answers. The report is based on ${n} answers, which is why the value differs – the report is the more accurate one.`,
+    `In the quick check: mentioned in ${mentioned} of ${responses} answers. The report is based on ${n} answers, so the value differs – it is the more accurate one.`,
   unchangedSince: (date: string) => `Unchanged since the measurement on ${date}.`,
   deltaSince: (points: number, date: string) => `${points} ${points === 1 ? 'point' : 'points'} since the measurement on ${date}`,
   keyInsight: 'Key insight:',

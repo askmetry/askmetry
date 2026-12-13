@@ -1,14 +1,12 @@
 import { engineName } from '@askmetry/core/present';
-import type { CheckFindings, FindingCase } from '@askmetry/core/hosted/types';
+import type { CheckFindings } from '@askmetry/core/hosted/types';
 import { getI18n } from '@/lib/i18n/server';
 
-/** „A, B und C“ */
-function joinNames(names: string[], and: string): string {
-  return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`;
-}
-
 /**
- * Im Ergebnis: bis zu `max` konkrete Fälle mit echtem Antwort-Ausschnitt („Auf ‚<Frage>‘ nennt ChatGPT A und B – dich nicht.“).
+ * Im Ergebnis: bis zu `max` konkrete Fälle mit echtem Antwort-Ausschnitt. Jede Karte ist gegliedert statt ausformuliert:
+ * die Frage als Zitat, darunter „<KI-Suche> nennt“ mit den Marken als Chips und einem leeren Kreis „dich nicht“
+ * (wie in der Warteansicht; „nicht genannt“ ist nie rot), dann der Ausschnitt in voller Länge (ungekürzt, damit die
+ * genannte Marke auch auf schmalen Bildschirmen zu lesen ist). Zwischen den Chips steht für Screenreader ein Komma.
  * Ohne Lücken: Antworten, die dich nennen; ohne beides ein ehrlicher Hinweis. Simulierte Messungen sind gekennzeichnet.
  * `showCount = false`, wenn der Kopf der Seite den Zähler „in X Antworten …“ schon nennt.
  * Ausschnitte sind reiner Text (im Kern von Markdown/HTML befreit) und werden von React escaped.
@@ -19,9 +17,6 @@ export async function Findings({ findings, max = 3, showCount = true }: { findin
   const gaps = findings.gaps.length > 0;
   const cases = (gaps ? findings.gaps : findings.wins).slice(0, Math.max(0, max));
   const title = gaps ? c.title : cases.length ? c.winsTitle : c.noneTitle;
-  const line = (x: FindingCase) => gaps
-    ? c.gap(x.question, engineName(x.engine, locale), joinNames(x.competitors, c.and))
-    : c.win(x.question, engineName(x.engine, locale));
   return (
     <section aria-labelledby="findings-title" className="mt-6 border-t border-border/70 pt-6" data-testid="check-findings" data-kind={gaps ? 'gaps' : cases.length ? 'wins' : 'none'}>
       <div className="flex flex-wrap items-center gap-2">
@@ -34,7 +29,16 @@ export async function Findings({ findings, max = 3, showCount = true }: { findin
         <ul className="mt-3 space-y-3">
           {cases.map((x, i) => (
             <li key={`${x.engine}-${i}`} className="rounded-2xl bg-subtle/60 p-4" data-testid="finding-case">
-              <p className="text-[15px] font-medium leading-snug [overflow-wrap:anywhere]">{line(x)}</p>
+              <p className="text-[15px] font-medium leading-snug [overflow-wrap:anywhere]">{c.question(x.question)}</p>
+              <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm" data-testid="finding-names">
+                <span className="text-muted">{c.names(engineName(x.engine, locale))}</span>
+                {gaps && x.competitors.map((n) => <span key={n} className="rounded-full bg-card px-2 py-0.5">{n}<span className="sr-only">,</span></span>)}
+                {gaps ? (
+                  <span className="inline-flex items-center gap-1.5 text-muted">
+                    <span aria-hidden className="inline-block size-3 rounded-full border-2 border-faint" />{c.notYou}
+                  </span>
+                ) : <span className="rounded-full bg-own-soft px-2 py-0.5 font-semibold text-own">{c.you}</span>}
+              </p>
               {x.excerpt && (
                 <figure className="mt-2">
                   <figcaption className="sr-only">{c.excerpt}</figcaption>

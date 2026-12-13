@@ -57,7 +57,7 @@ const reports: typeof de = {
     },
     start: 'Start measuring',
     starting: 'Starting …',
-    startHint: 'Measuring usually takes less than an hour. We’ll email you as soon as the report is ready.',
+    startHint: 'The report arrives by email. Usually in under an hour, after 24 hours at the latest.',
     confirm: 'Start measuring now? Questions and competitors can’t be changed for this report afterwards.',
   },
   measuring: {
@@ -67,7 +67,7 @@ const reports: typeof de = {
     etaMinutes: (n: number) => (n === 1 ? 'probably in about a minute' : `probably in about ${n} minutes`),
     etaHours: (n: number) => (n === 1 ? 'probably in about an hour' : `probably in about ${n} hours`),
     etaSoon: 'probably within a few minutes',
-    etaUnknown: 'It usually takes under an hour.',
+    etaUnknown: 'Usually in under an hour, after 24 hours at the latest.',
     etaBatch: 'Claude runs as a batch job at Anthropic and may take longer.',
     onlyClaude: 'Only Claude is left. Anthropic delivers these answers as a batch – usually within an hour, at most within 24 hours.',
     listLabel: 'Measurement progress',
