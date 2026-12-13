@@ -66,7 +66,7 @@ const reports = {
     etaMinutes: (n: number) => (n === 1 ? 'voraussichtlich in ca. einer Minute' : `voraussichtlich in ca. ${n} Minuten`),
     etaHours: (n: number) => (n === 1 ? 'voraussichtlich in ca. einer Stunde' : `voraussichtlich in ca. ${n} Stunden`),
     etaSoon: 'voraussichtlich in wenigen Minuten',
-    etaUnknown: 'Wie lange es dauert, sehen wir nach den ersten Antworten.',
+    etaUnknown: 'Meist dauert es unter einer Stunde.',
     etaBatch: 'Claude läuft als Sammelauftrag bei Anthropic und kann länger brauchen.',
     onlyClaude: 'Es fehlt nur noch Claude. Anthropic liefert diese Antworten gesammelt – meist innerhalb einer Stunde, spätestens nach 24 Stunden.',
     listLabel: 'Fortschritt der Messung',

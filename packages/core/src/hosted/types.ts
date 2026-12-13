@@ -62,6 +62,8 @@ export interface CheckView {
   locale: 'de' | 'en';
   emailMasked: string | null;      // z. B. „m***@firma.de“
   emailVerified: boolean;
+  /** nimmt (noch) eine Adresse an: laufend immer, fertig nur einige Tage und nur ohne bestätigte Adresse */
+  emailOpen: boolean;
   createdAt: string;
   readyAt: string | null;
   error: string | null;            // nutzerfreundlicher Fehlerschlüssel (CheckError) oder null
@@ -127,6 +129,8 @@ export interface CheckFindings {
   wins: FindingCase[];
   /** Antworten, in denen irgendein Wettbewerber genannt wird, ohne dich (Zähler für „in X von Y“) */
   gapAnswers: number;
+  /** Antworten, die dich nennen – gleiche Basis wie `answers` und wie die Summary (gapAnswers + ownAnswers ≤ answers) */
+  ownAnswers: number;
   answers: number;
   simulated: boolean;
 }

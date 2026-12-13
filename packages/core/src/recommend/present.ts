@@ -86,15 +86,21 @@ export function impactText(impact: number, lang: Lang = 'de'): string {
 }
 
 /** Urteil zum Sichtbarkeits-Score 0–100 (DESIGN.md: 0–9 / 10–29 / 30–59 / ab 60). */
-export function scoreVerdict(pct: number, lang: Lang = 'de'): { label: string; tone: 'red' | 'amber' | 'green' } {
+/**
+ * Stufe eines Scores (DESIGN.md „Urteil zum Score“): 0 = 0–9, 1 = 10–29, 2 = 30–59, 3 = ab 60.
+ * Einzige Stelle mit diesen Schwellen – Urteil (scoreVerdict) und die Rahmung der Check-Seite leiten sich daraus ab.
+ */
+export function scoreLevel(pct: number): 0 | 1 | 2 | 3 {
   const p = Number.isFinite(pct) ? pct : 0;
+  return p < 10 ? 0 : p < 30 ? 1 : p < 60 ? 2 : 3;
+}
+
+export function scoreVerdict(pct: number, lang: Lang = 'de'): { label: string; tone: 'red' | 'amber' | 'green' } {
   const L = lang === 'en'
     ? ['Barely visible', 'Rarely visible', 'Clearly visible', 'Highly visible']
     : ['Kaum sichtbar', 'Selten sichtbar', 'Gut sichtbar', 'Sehr präsent'];
-  if (p < 10) return { label: L[0], tone: 'red' };
-  if (p < 30) return { label: L[1], tone: 'amber' };
-  if (p < 60) return { label: L[2], tone: 'green' };
-  return { label: L[3], tone: 'green' };
+  const level = scoreLevel(pct);
+  return { label: L[level], tone: (['red', 'amber', 'green', 'green'] as const)[level] };
 }
 
 // ---------------------------------------------------------------------------

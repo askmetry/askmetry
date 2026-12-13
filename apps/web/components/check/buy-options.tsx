@@ -3,33 +3,37 @@ import type { ReportTier } from '@askmetry/core/hosted/config';
 import { priceInfo } from '@/lib/billing/price';
 import { formatEuro } from '@/components/marketing/format';
 import { getI18n } from '@/lib/i18n/server';
-import { TOPICS } from '@askmetry/core/hosted/config';
-import { CheckListEditor } from './list-editor';
+import { SampleReportLink } from './sample-report';
 
 /**
- * Beide Berichte mit Inhalt und Preis (netto, durchgestrichener Listenpreis). Der Strategiebericht ist die empfohlene
- * Wahl (zuerst, hervorgehoben, Hauptbutton); die Standortbestimmung die kleinere Alternative. Button → Kaufformular.
+ * Beide Berichte mit Inhalt und Preis (netto, durchgestrichener Listenpreis). Der empfohlene Bericht steht zuerst und ist
+ * hervorgehoben (Hauptbutton): in der Regel der Strategiebericht, ab Score 60 die Standortbestimmung („Empfohlen für
+ * deinen Stand“, siehe headCopy). Button → Kaufformular; `von=karte` zählt dort den Klick (Funnel buy_click).
+ * Fragen und Themen bearbeitet man im eingeklappten Abschnitt unter den Kaufoptionen.
  */
-export async function BuyOptions({ checkToken, topics, editable }: { checkToken: string; topics: string[]; editable: boolean }) {
+export async function BuyOptions({ checkToken, recommended = 'strategy' }: { checkToken: string; recommended?: ReportTier }) {
   const { t, locale } = await getI18n();
   const b = t.check.buy;
-  const tiers: { tier: ReportTier; name: string; tagline: string; points: string[]; main: boolean }[] = [
-    { tier: 'strategy', name: b.strategy, tagline: b.strategyTagline, points: b.strategyPoints, main: true },
-    { tier: 'compact', name: b.compact, tagline: b.compactTagline, points: b.compactPoints, main: false },
-  ];
+  const all: Record<ReportTier, { name: string; tagline: string; points: string[] }> = {
+    strategy: { name: b.strategy, tagline: b.strategyTagline, points: b.strategyPoints },
+    compact: { name: b.compact, tagline: b.compactTagline, points: b.compactPoints },
+  };
+  const order: ReportTier[] = recommended === 'compact' ? ['compact', 'strategy'] : ['strategy', 'compact'];
   return (
     <section id="kaufen" aria-labelledby="kaufen-title" className="scroll-mt-20">
       <h2 id="kaufen-title" className="text-[1.375rem] font-semibold tracking-tight">{b.title}</h2>
       <p className="mt-1 max-w-2xl text-[15px] text-muted">{b.intro}</p>
       <div className="mt-5 grid items-start gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        {tiers.map(({ tier, name, tagline, points, main }) => {
+        {order.map((tier) => {
+          const { name, tagline, points } = all[tier];
+          const main = tier === recommended;
           const p = priceInfo(tier, 'initial');
           return (
             <article key={tier} data-tier={tier} data-recommended={main || undefined}
               className={`flex flex-col rounded-2xl bg-card shadow-card ${main ? 'p-6 ring-2 ring-accent sm:p-7' : 'p-6 md:mt-4'}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className={`font-semibold tracking-tight ${main ? 'text-[1.25rem]' : 'text-[17px]'}`}>{name}</h3>
-                {main && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-fg">{b.recommended}</span>}
+                {main && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-fg">{tier === 'compact' ? b.recommendedForYou : b.recommended}</span>}
               </div>
               <p className="mt-1 text-[15px] text-muted">{tagline}</p>
               <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
@@ -46,17 +50,12 @@ export async function BuyOptions({ checkToken, topics, editable }: { checkToken:
                   </li>
                 ))}
               </ul>
-              {/* nur der Strategiebericht arbeitet mit Themen (die Standortbestimmung misst die 20 Fragen ohne Gruppierung) */}
-              {tier === 'strategy' && (
-                <div className="mt-5 rounded-xl bg-subtle/60 p-4" data-testid="check-topics">
-                  <h4 className="text-[15px] font-semibold">{t.check.topics.title}</h4>
-                  <p className="mb-3 mt-0.5 text-[13px] text-muted">{t.check.topics.text}</p>
-                  <CheckListEditor token={checkToken} kind="topics" items={topics} max={TOPICS.max} editable={editable} testId="topic-editor" />
-                </div>
-              )}
-              <Link href={`/kaufen?tier=${tier}&check=${encodeURIComponent(checkToken)}`} className={`btn mt-6 justify-center ${main ? 'btn-primary' : ''}`} data-testid={`buy-${tier}`}>
+              {/* prefetch aus: /kaufen zählt Funnel-Ereignisse und leitet Unangemeldete zur Registrierung weiter */}
+              <Link href={`/kaufen?tier=${tier}&check=${encodeURIComponent(checkToken)}&von=karte`} prefetch={false} className={`btn mt-6 justify-center ${main ? 'btn-primary' : ''}`} data-testid={`buy-${tier}`}>
                 {b.cta(name)}
               </Link>
+              <p className="mt-2 text-center text-[13px] text-muted" data-testid="buy-reassurance">{b.reassurance}</p>
+              <p className="mt-1.5 text-center text-[13px]"><SampleReportLink source="card" checkToken={checkToken} /></p>
             </article>
           );
         })}

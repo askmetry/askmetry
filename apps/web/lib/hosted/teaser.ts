@@ -1,5 +1,7 @@
 // Reine Darstellungslogik des Schnell-Check-Teasers (ohne DB, testbar). Zahlen kommen nur aus CheckSummary – nichts wird erfunden.
 import type { RecCategory } from '@askmetry/core/present';
+import { headlineKey, type HeadlineKey, type ScoreBand, type VisibilityEstimate } from '@askmetry/core/hosted/estimate';
+import type { ReportTier } from '@askmetry/core/hosted/config';
 import type { CheckProgress, CheckStatus, CheckSummary, RecArea } from '@askmetry/core/hosted/types';
 
 /** Teaser-Bereiche in der Reihenfolge der Maßnahmen-Seite und ihre Kategorie (Icon/Farbe/Label aus present.ts). */
@@ -8,60 +10,91 @@ export const AREA_CATEGORY: Record<RecArea, RecCategory> = {
   own_content: 'content', other_sites: 'offsite', community: 'community', technical: 'technical',
 };
 
-/**
- * Grober Sichtbarkeitswert (0–100) aus einer kleinen Stichprobe: auf 5er-Schritte gerundet,
- * damit niemand eine Genauigkeit liest, die 25–35 Antworten nicht hergeben. Ganz ohne Nennung bleibt es 0,
- * mit mindestens einer Nennung nie 0 (sonst widerspräche die Zahl dem Satz „in 1 von 10 Fragen genannt“).
- */
-export function roughScore(visibility: number | null | undefined): number {
-  if (visibility === null || visibility === undefined || !Number.isFinite(visibility) || visibility <= 0) return 0;
-  const v = Math.min(1, visibility);
-  return Math.max(5, Math.round((v * 100) / 5) * 5);
-}
-
-/** 95-%-Wilson-Intervall für k von n (wie im Bericht, packages/report wilson) – null ohne Antworten. */
-export function wilsonInterval(k: number, n: number, z = 1.96): { low: number; high: number } | null {
-  if (!(n > 0) || k < 0) return null;
-  const p = Math.min(1, k / n);
-  const z2 = z * z;
-  const d = 1 + z2 / n;
-  const center = (p + z2 / (2 * n)) / d;
-  const margin = (z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / d;
-  return { low: Math.max(0, center - margin), high: Math.min(1, center + margin) };
-}
-
-export interface VisibilityEstimate {
-  /** Antworten mit Nennung / ausgewertete Antworten – dieselbe Kennzahl wie der Score im Bericht */
-  mentioned: number;
-  responses: number;
-  /** grober Wert (5er-Schritte) und Spanne (nach außen auf 5er gerundet); null = Stichprobe zu klein für einen Wert */
-  score: number | null;
-  range: { low: number; high: number } | null;
-  simulated: boolean;
-}
-
-/**
- * Sichtbarkeitsaussage des Teasers. Gleiche Kennzahl wie der Bericht (Anteil der KI-Antworten mit Nennung), aber
- * mit Spanne statt Scheingenauigkeit; unter `minResponses` Antworten gar kein Wert.
- * Ältere Summaries ohne `responsesMentioned`: Zähler aus visibility × responses.
- */
-export function visibilityEstimate(
-  s: Pick<CheckSummary, 'responses' | 'visibility' | 'responsesMentioned' | 'simulated'>,
-  minResponses: number,
-): VisibilityEstimate {
-  const responses = Math.max(0, s.responses ?? 0);
-  const mentioned = Math.min(responses, Math.max(0, s.responsesMentioned ?? Math.round((s.visibility ?? 0) * responses)));
-  const w = responses >= Math.max(1, minResponses) ? wilsonInterval(mentioned, responses) : null;
-  return {
-    mentioned, responses, simulated: !!s.simulated,
-    score: w ? roughScore(mentioned / responses) : null,
-    range: w ? { low: Math.floor((w.low * 100) / 5) * 5, high: Math.ceil((w.high * 100) / 5) * 5 } : null,
-  };
-}
+// Wert, Spanne, Score-Band und Überschrift liegen im Kern (auch die Fertig-Mail nutzt sie)
+export { headlineKey, roughScore, scoreBand, visibilityEstimate, wilsonInterval, type HeadlineKey, type ScoreBand, type VisibilityEstimate } from '@askmetry/core/hosted/estimate';
 
 /** Zahl der gesperrten Maßnahmen: alle außer den frei gezeigten (nie negativ). */
 export function lockedCount(summary: Pick<CheckSummary, 'recommendationsTotal'>, freeShown: number): number {
   return Math.max(0, (summary.recommendationsTotal ?? 0) - Math.max(0, freeShown));
+}
+
+/**
+ * Was der Kopf der Ergebnisseite zeigt (die Texte selbst stehen in i18n check.teaser). Ziel: ein Signal statt zwei –
+ * im Band 30–59 mit Lücken steht neben dem Ring nicht „Gut sichtbar“, sondern die Lücke, und der Ring ist blau statt grün.
+ */
+export interface HeadCopy {
+  band: ScoreBand;
+  /** Überschrift (im Band 30–59 ohne Lücke und ohne genannten Wettbewerber die neutrale Fassung) */
+  headline: HeadlineKey;
+  /** große Zeile neben dem Ring: `gap` = „In {G} von {Y} Antworten fehlst du.“ (30–59 mit Lücke), sonst das Urteilswort */
+  bigLine: 'gap' | 'verdict';
+  /** Ring und Punkt in Akzentblau (Band 30–59); sonst die Ampelfarbe des Urteils – Grün erst ab 60 */
+  accentRing: boolean;
+  /** „In {G} Antworten nennen die KIs Wettbewerber, aber nicht dich.“ hinter „Genannt in …“ (unter 30 mit Lücke) */
+  gapSentence: boolean;
+  /** die Lücke steht schon im Kopf (große Zeile oder Satz) → die Unterzeile der Befunde entfällt */
+  gapInHead: boolean;
+  /** „Warum das zählt“ mit Kacheln (sonst eine Zeile) */
+  fullWhy: boolean;
+  /** empfohlener Bericht: ab 60 die Standortbestimmung (absichern), sonst der Strategiebericht */
+  recommended: ReportTier;
+}
+
+export function headCopy(band: ScoreBand, gapAnswers: number, hasTopCompetitor = false): HeadCopy {
+  const gaps = gapAnswers > 0;
+  const bigLine = band === 'mid' && gaps ? 'gap' : 'verdict';
+  const gapSentence = band === 'low' && gaps;
+  return {
+    band,
+    headline: headlineKey(band, gapAnswers, hasTopCompetitor),
+    bigLine,
+    accentRing: band === 'mid',
+    gapSentence,
+    gapInHead: gapSentence || bigLine === 'gap',
+    fullWhy: band !== 'high',
+    recommended: band === 'high' ? 'compact' : 'strategy',
+  };
+}
+
+/**
+ * Zahlen des Kopfs aus einer Basis: Y = ausgewertete Antworten, X = davon mit Nennung (Summary), G = davon mit Wettbewerbern,
+ * aber ohne die Marke (Befunde). Summary und Befunde zählen dieselben Antworten (ausgewertet, mit Text – auch „keine
+ * KI-Antwort“-Zeilen nur, wenn sie Text tragen), X und G sind also disjunkt. Die Kappung sichert X + G ≤ Y auch dann, wenn
+ * beide Quellen einmal auseinanderlaufen (z. B. Summary eines älteren Checks, Antworten inzwischen nachausgewertet).
+ */
+export function headCounts(est: Pick<VisibilityEstimate, 'mentioned' | 'responses'>, gapAnswers: number | null | undefined): { mentioned: number; responses: number; gaps: number } {
+  const responses = Math.max(0, est.responses);
+  const mentioned = Math.min(responses, Math.max(0, est.mentioned));
+  const g = Number.isFinite(gapAnswers) ? Math.max(0, Math.round(gapAnswers as number)) : 0;
+  return { mentioned, responses, gaps: Math.min(g, responses - mentioned) };
+}
+
+/** Zeilen der gesperrten Berichtsvorschau – ausschließlich Zahlen aus der Summary und dem Berichtsumfang, nie Titel, Texte oder Ranglistenwerte. */
+export interface LockedPreview {
+  /** übrige Maßnahmen: Gesamtzahl und Zahl je Bereich (ohne die frei gezeigten, Bereiche mit 0 fehlen); null = keine weiteren */
+  more: { total: number; areas: { area: RecArea; n: number }[] } | null;
+  /** so viele Wettbewerber vergleicht ein Bericht höchstens (aus dem Berichtsumfang, keine Zahl aus dem Check) */
+  competitors: Record<ReportTier, number>;
+  /** Antworten je Bericht höchstens (Fragen × Wiederholungen × KI-Suchen; nicht jede Abfrage liefert eine Antwort) */
+  answers: Record<ReportTier, number>;
+}
+
+export function lockedPreview(
+  s: Pick<CheckSummary, 'recommendationsTotal' | 'recommendationCounts'>,
+  freeAreas: readonly RecArea[],
+  scope: Record<ReportTier, { prompts: number; competitors: number; repetitions: number; engines: readonly string[] }>,
+): LockedPreview {
+  const total = lockedCount(s, freeAreas.length);
+  const left: Record<string, number> = { ...(s.recommendationCounts ?? {}) };
+  for (const a of freeAreas) left[a] = Math.max(0, (left[a] ?? 0) - 1);
+  const areas = AREA_ORDER.map((area) => ({ area, n: Math.max(0, Math.round(left[area] ?? 0)) })).filter((x) => x.n > 0);
+  const answers = (t: ReportTier) => scope[t].prompts * scope[t].repetitions * scope[t].engines.length;
+  return {
+    // Bereichszahlen nur zeigen, wenn sie zur Gesamtzahl passen (ältere Summaries) – sonst nur die Summe
+    more: total > 0 ? { total, areas: areas.reduce((n, x) => n + x.n, 0) === total ? areas : [] } : null,
+    competitors: { compact: scope.compact.competitors, strategy: scope.strategy.competitors },
+    answers: { compact: answers('compact'), strategy: answers('strategy') },
+  };
 }
 
 export type AgentStepKey = 'read' | 'brand' | 'competitors' | 'questions' | 'chatgpt' | 'gemini' | 'perplexity' | 'google_aio' | 'google_ai_mode' | 'analyze' | 'measures';

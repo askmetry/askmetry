@@ -2,9 +2,10 @@ import { brand, citation, closeDb, collection, db, domainLogo, mention, prompt, 
 import { inArray, like } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  buildReportModel, encodePng, guideFromCore, loadGuide, loadReportInput, loadWorkspaceInput, NOISE_PP, parseGuide, PLAN_MAX, planWeeks, renderModelPdf, renderReportPdf, renderWorkspacePdf,
+  buildReportModel, encodePng, guideFromCore, loadGuide, loadReportInput, loadWorkspaceInput, NOISE_PP, parseGuide, PLAN_MAX, planWeeks, renderModelPdf, renderReportPdf, renderWorkspacePdf, SAMPLE_MARK, sampleReportInput,
   wilson, type ReportRec,
 } from '../src/index.ts';
+import { firstTopRecommendation } from '@askmetry/core';
 import { comparisonSentence, scopeLine, tierLabel } from '../src/text.ts';
 
 const PREFIX = 'it-report-';
@@ -65,6 +66,41 @@ describe('planWeeks (30-Tage-Plan)', () => {
     expect(one.weeks[0].items).toHaveLength(1);
     expect(one.weeks.slice(1).every((w) => w.items.length === 0)).toBe(true);
   });
+});
+
+describe('Beispielbericht der Website (erfundene Marke)', () => {
+  it('ist vollständig erfunden: Nordwerk, Anbieter A–C, nur Beispiel-Domains – und bei jedem Aufruf gleich', () => {
+    const input = sampleReportInput('de');
+    const d = input.current.data;
+    expect(d.brands.map((b) => b.name)).toEqual(['Nordwerk', 'Anbieter A', 'Anbieter B', 'Anbieter C']);
+    for (const b of d.brands) for (const dom of b.domains) expect(dom).toMatch(/-beispiel\.de$/);
+    for (const c of d.cits) expect(c.domain).toMatch(/-beispiel\.de$/);
+    expect(new Set(d.ments.map((m) => m.name))).toEqual(new Set(['Nordwerk', 'Anbieter A', 'Anbieter B', 'Anbieter C']));
+    expect(d.resps).toHaveLength(240);
+    expect(JSON.stringify(input)).not.toMatch(/paylindo|medishift|sumup/i);
+    const again = sampleReportInput('de');
+    expect(again.current.data.ments).toEqual(d.ments);
+    expect(again.current.data.cits).toEqual(d.cits);
+    const m = buildReportModel(input);
+    expect(m).toMatchObject({ tier: 'compact', kind: 'initial', score: 12 });
+    expect(m.brand.name).toBe('Nordwerk');
+    expect(m.ranking.leader?.name).toBe('Anbieter A');
+    expect(m.recs.length).toBeGreaterThanOrEqual(3);
+    expect(m.models.flatMap((x) => x.models)).not.toContain('mock');
+    // erste Top-Maßnahme im PDF = die, die auch die Berichtsmail nennt (gemeinsamer Helfer im Kern)
+    expect(m.topRecs[0].key).toBe(firstTopRecommendation(input.recs)!.key);
+    expect(buildReportModel({ ...input, recs: input.recs.map((r) => (r.key === m.topRecs[0].key ? { ...r, status: 'done' } : r)) }).topRecs[0].key)
+      .toBe(firstTopRecommendation(input.recs.map((r) => (r.key === m.topRecs[0].key ? { ...r, status: 'done' } : r)))!.key);
+  });
+  it('rendert mit Seitenvermerk (Option mark) zu einem PDF', async () => {
+    expect(SAMPLE_MARK.de).toBe('Beispiel · erfundene Marke und Zahlen');
+    const m = buildReportModel(sampleReportInput('de'));
+    const plain = await renderModelPdf(m);
+    const marked = await renderModelPdf(m, { mark: SAMPLE_MARK.de });
+    expect(marked.subarray(0, 4).toString()).toBe('%PDF');
+    // der Vermerk ist Teil des Dokuments: mit ihm entsteht ein anderes (größeres) PDF als ohne
+    expect(marked.length).toBeGreaterThan(plain.length);
+  }, 60_000);
 });
 
 describe('Leitfaden aus core', () => {

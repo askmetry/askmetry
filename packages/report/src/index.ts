@@ -7,7 +7,8 @@ export * from './data.ts';
 export { toPdfLogo, icoToPng, encodePng, loadBrandLogos, type PdfLogo } from './logos.ts';
 export { parseGuide, loadGuide, guideFromCore, guidePath, type ReportGuide, type GuideBlock } from './guide.ts';
 export { tierLabel } from './text.ts';
-export { renderModelPdf } from './pdf.tsx';
+export { renderModelPdf, type RenderOptions } from './pdf.tsx';
+export { sampleReportInput, SAMPLE_MARK } from './sample.ts';
 
 /** PDF eines gekauften Berichts (report-Zeile mit collection_id). */
 export async function renderReportPdf(reportId: string): Promise<Buffer> {

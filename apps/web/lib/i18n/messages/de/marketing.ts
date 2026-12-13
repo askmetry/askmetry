@@ -25,15 +25,17 @@ const marketing = {
   },
   hero: {
     eyebrow: 'KI-Sichtbarkeit · Konkrete Maßnahmen · Kein Abo',
-    title: 'Was du tun kannst, damit ChatGPT und Google AI dich öfter nennen.',
-    sub: 'Askmetry prüft, ob KI-Suchen wie ChatGPT, Gemini und Google AI deine Firma nennen und wen sie stattdessen empfehlen. Daraus bekommst du konkrete Maßnahmen, sortiert nach Wirkung: auf welchen Portalen du fehlst, welche Seiten du anlegen solltest und was technisch fehlt.',
+    title: 'Nennt ChatGPT deine Firma – oder deine Wettbewerber?',
+    sub: 'Gib deine Website ein. In 2–3 Minuten siehst du, bei welchen Kundenfragen KI-Suchen wie ChatGPT, Gemini und Google AI dich nennen, wo andere vorn liegen – und was du konkret dagegen tun kannst.',
+    /** Zeile unter dem Hero: Zahl und Satz kommen aus lib/hosted/market-stats.ts */
+    statSource: 'Quelle',
     priceLine: (from: string) => `Bericht ab ${from} netto, einmalig. Kein Abo.`,
     points: ['Schnell-Check kostenlos', 'Ohne Konto, ohne E-Mail', 'Gehostet in Deutschland'],
   },
   form: {
     label: 'Adresse deiner Website',
     placeholder: 'deine-firma.de',
-    submit: 'Gratis prüfen',
+    submit: 'Jetzt gratis prüfen',
     submitting: 'Wird gestartet …',
     hint: 'Kostenlos, ohne Konto, ohne E-Mail. Ein Agent arbeitet 2–3 Minuten seine Checkliste ab – du schaust zu und siehst das Ergebnis sofort.',
     errors: {
@@ -73,6 +75,8 @@ const marketing = {
     ],
     basis: 'Grundlage ist deine Messung: welche Quellen die KIs bei deinen Kundenfragen zitieren, wer dort steht und was auf deiner Website fehlt.',
     plan: 'Im Strategiebericht kommen die wichtigsten Maßnahmen als 30-Tage-Plan: was in welcher Woche.',
+    reportTitle: 'Was im Bericht steht',
+    reportSub: 'Kein Datenberg, sondern eine Aufgabenliste: wo du stehst, warum – und was du als Nächstes tust.',
     card: {
       label: 'So sieht eine Maßnahme aus',
       rank: 'Maßnahme 1 von 9',
@@ -126,9 +130,8 @@ const marketing = {
       report: (from: string) => `Bericht ab ${from} netto, einmalig`,
     },
   },
+  /** Punkte „Was im Bericht steht“ (Liste im Abschnitt „Nicht nur messen“) und gemeinsame Beschriftungen der Beispielkarte */
   get: {
-    title: 'Was im Bericht steht',
-    sub: 'Kein Datenberg, sondern eine Aufgabenliste: wo du stehst, warum – und was du als Nächstes tust.',
     items: [
       { title: 'Konkrete Maßnahmen, nach Wirkung sortiert', text: 'Jede mit Begründung aus deiner Messung, erwarteter Wirkung, Schritten und einem fertigen Prompt für deine KI.' },
       { title: 'Dein Stand in einer Zahl', text: 'KI-Sichtbarkeit von 0 bis 100, je KI-Suche und im Vergleich mit deinen Wettbewerbern.' },
@@ -136,14 +139,8 @@ const marketing = {
       { title: 'Welche Quellen die KIs nutzen', text: 'Die Seiten, auf die sich die Antworten stützen. Oft stehen dort deine Wettbewerber, du aber nicht.' },
       { title: 'PDF per E-Mail', text: 'Zum Weiterleiten an Chef, Team oder Agentur. Online bleibt alles abrufbar.' },
     ],
-    measures: 'Das bringt dich nach vorn',
     copyPrompt: 'Prompt kopieren',
     cats: { content: 'Eigene Inhalte', external: 'Auf anderen Seiten', community: 'Community', tech: 'Technik' },
-    recs: [
-      { cat: 'external', title: 'Eintrag auf vergleichsportal-beispiel.de anlegen', meta: 'Große Wirkung · ca. 1 Std.' },
-      { cat: 'tech', title: 'KI-Suchroboter in der robots.txt freigeben', meta: 'Große Wirkung · ca. 30 Min.' },
-      { cat: 'content', title: 'Vergleichsseite „Nordwerk oder Anbieter A?“ anlegen', meta: 'Mittlere Wirkung · ca. 3 Std.' },
-    ],
   },
   pricing: {
     title: 'Preise',
@@ -241,7 +238,7 @@ const marketing = {
       },
       {
         q: 'Wie lange dauert es?',
-        a: 'Der Schnell-Check dauert meist 2–3 Minuten. Du siehst dabei, welchen Punkt seiner Checkliste der Agent gerade abarbeitet, und danach sofort das Ergebnis – ohne E-Mail-Adresse. Einen Bericht startest du, nachdem du Fragen und Wettbewerber geprüft hast. Sobald er fertig ist – meist innerhalb eines Tages, in der Regel spätestens nach 3 Werktagen –, bekommst du eine E-Mail.',
+        a: 'Der Schnell-Check dauert meist 2–3 Minuten. Du siehst dabei, welchen Punkt seiner Checkliste der Agent gerade abarbeitet, und danach sofort das Ergebnis – ohne E-Mail-Adresse. Ein Bericht startet direkt nach der Zahlung und ist meist in unter einer Stunde fertig, spätestens nach 24 Stunden. Du bekommst eine E-Mail.',
       },
       {
         q: 'Welche KIs werden gemessen?',

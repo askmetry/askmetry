@@ -23,17 +23,19 @@ function Frame({ title, text, children }: { title: string; text?: string; childr
 }
 
 /** „Passwort vergessen?“: Link per Mail anfordern. Antwort immer gleich (verrät nicht, ob es das Konto gibt). */
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ next = null }: { next?: string | null }) {
   const { t: all } = useI18n();
   const t = all.account.forgot;
   const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
   const [error, setError] = useState<string | null>(null);
+  // Rücksprung-Ziel (z. B. das Kaufformular) durch den Reset tragen: Link in der Mail → neues Passwort → Anmeldung → weiter
+  const q = next ? `?next=${encodeURIComponent(next)}` : '';
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setState('busy');
     const email = String(new FormData(e.currentTarget).get('email') ?? '').trim();
-    const res = await authClient.requestPasswordReset({ email, redirectTo: '/passwort-neu' });
+    const res = await authClient.requestPasswordReset({ email, redirectTo: `/passwort-neu${q}` });
     if (res.error && res.error.status !== 404) { setError(all.auth.errors.generic); setState('idle'); return; }
     setState('sent');
   }
@@ -48,13 +50,14 @@ export function ForgotPasswordForm() {
           <button className="btn btn-primary w-full justify-center" disabled={state === 'busy'} type="submit">{state === 'busy' ? all.auth.busy : t.submit}</button>
         </form>
       )}
-      <p className="mt-4 text-center text-sm"><Link className="text-accent hover:underline" href="/login">{all.auth.loginLink}</Link></p>
+      <p className="mt-4 text-center text-sm"><Link className="text-accent hover:underline" href={`/login${q}`}>{all.auth.loginLink}</Link></p>
     </Frame>
   );
 }
 
 /** Neues Passwort setzen (Token aus dem Link; ungültig/abgelaufen → neuen Link anfordern). */
-export function ResetPasswordForm({ token, invalid }: { token: string | null; invalid: boolean }) {
+export function ResetPasswordForm({ token, invalid, next = null }: { token: string | null; invalid: boolean; next?: string | null }) {
+  const q = next ? `?next=${encodeURIComponent(next)}` : '';
   const { t: all } = useI18n();
   const t = all.account.reset;
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'invalid'>(invalid || !token ? 'invalid' : 'idle');
@@ -79,12 +82,12 @@ export function ResetPasswordForm({ token, invalid }: { token: string | null; in
       {state === 'invalid' ? (
         <div className="rounded-xl bg-card p-5 text-center text-sm shadow-card" data-testid="reset-invalid">
           <p role="alert">{t.invalid}</p>
-          <Link href="/passwort-vergessen" className="btn btn-primary mt-4">{t.again}</Link>
+          <Link href={`/passwort-vergessen${q}`} className="btn btn-primary mt-4">{t.again}</Link>
         </div>
       ) : state === 'done' ? (
         <div className="rounded-xl bg-card p-5 text-center text-sm shadow-card" data-testid="reset-done">
           <p role="status">{t.ok}</p>
-          <Link href="/login" className="btn btn-primary mt-4">{all.auth.loginTitle}</Link>
+          <Link href={`/login${q}`} className="btn btn-primary mt-4">{all.auth.loginTitle}</Link>
         </div>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-border bg-card p-6">

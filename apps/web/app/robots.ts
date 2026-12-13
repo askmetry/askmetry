@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export default function robots(): MetadataRoute.Robots {
   if (!isHosted()) return { rules: { userAgent: '*', disallow: '/' } };
   return {
-    rules: { userAgent: '*', allow: '/', disallow: ['/w/', '/check/', '/kasse', '/api/', '/login', '/signup'] },
+    rules: { userAgent: '*', allow: '/', disallow: ['/w/', '/check/', '/kasse', '/api/', '/login', '/signup', '/kaufen', '/beispielbericht'] },
     sitemap: `${publicUrl()}/sitemap.xml`,
   };
 }

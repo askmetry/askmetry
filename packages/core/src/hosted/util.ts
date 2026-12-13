@@ -29,6 +29,9 @@ export const hmac = (data: string) => crypto.createHmac('sha256', serverSecret()
 export function normalizeEmail(input: string | null | undefined): string | null {
   const e = (input ?? '').trim().toLowerCase();
   if (e.length < 6 || e.length > 254) return null;
+  // Steuerzeichen (C0, DEL, C1) und unsichtbare Trenner – \s im Muster unten deckt nicht alle ab
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200b-\u200f\ufeff]/.test(e)) return null;
   // bewusst schlicht: ein @, Domain mit Punkt, keine Leer-/Steuerzeichen
   if (!/^[^\s@<>()[\]\\,;:"]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(e)) return null;
   if (e.split('@')[0].length > 64) return null;

@@ -5,8 +5,12 @@ import { LocaleSwitcher } from '@/components/locale-switcher';
 import { signupAllowed } from '@/lib/limits';
 import { getSession } from '@/lib/session';
 import { getT } from '@/lib/i18n/server';
+import { formatEuro } from '@/components/marketing/format';
+import { priceInfo } from '@/lib/billing/price';
+import { checkBrief, trackSignupStarted } from '@/lib/hosted/data';
 import { isHosted, verifiedCheckEmail } from '@/lib/hosted/server';
-import { checkTokenFromNext, safeNext } from '@/lib/hosted/safe-next';
+import { checkTokenFromNext, purchaseFromNext, safeNext } from '@/lib/hosted/safe-next';
+import { getI18n } from '@/lib/i18n/server';
 
 export async function generateMetadata() {
   return { title: (await getT()).auth.signupPageTitle };
@@ -32,7 +36,19 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   // Kauf aus einem Schnell-Check: E-Mail aus dem (bestätigten) Check vorbelegen; Token steht im Rücksprung-Ziel
   const hosted = isHosted();
   const token = hosted ? checkTokenFromNext(next) : null;
-  const t = (await getT()).auth;
+  const { t: all, locale } = await getI18n();
+  const t = all.auth;
+  // Registrierung aus der Kaufstrecke: Produkt, Domain und Preis bleiben sichtbar (Schritt 1 von 3)
+  const buy = hosted ? purchaseFromNext(next) : null;
+  let purchase: { product: string } | null = null;
+  if (buy) {
+    const check = buy.checkToken ? await checkBrief(buy.checkToken) : null;
+    const tierName = all.check.buy[buy.tier];
+    const name = buy.kind === 'remeasure' ? all.buy.remeasureTitle(tierName) : tierName;
+    purchase = { product: t.purchase.product(name, check?.domain ?? '', formatEuro(priceInfo(buy.tier, buy.kind).netCents, locale)) };
+    // Funnel: Registrierung aus der Kaufstrecke geöffnet – nur für einen fertigen Check, einmal je Check (ohne Nutzerdaten)
+    if (buy.checkToken && check?.status === 'ready') await trackSignupStarted(buy.checkToken, buy.tier).catch(() => {});
+  }
   return <AuthForm mode="signup" next={next} hosted={hosted} defaultEmail={token ? await verifiedCheckEmail(token) : null}
-    intro={token || next?.startsWith('/kaufen') ? t.signupForReport : undefined} />;
+    intro={token || next?.startsWith('/kaufen') ? t.signupForReport : undefined} purchase={purchase} />;
 }

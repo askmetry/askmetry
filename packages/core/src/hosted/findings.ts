@@ -142,19 +142,24 @@ function spread<T extends { engine: string; question: string }>(cands: readonly 
  */
 export function pickFindings(rows: readonly AnswerRow[], opts: { max?: number; simulated?: boolean } = {}): CheckFindings {
   const max = opts.max ?? 3;
-  const usable = rows.filter((r) => r.analyzed && !r.noAiAnswer && r.answer.trim());
+  // Zählbasis = dieselbe wie die Summary und der Bericht (CONTRACT: ausgewertete Antworten mit nicht-leerem Text). So sind
+  // „genannt in X von Y“ (Summary) und „in G Antworten fehlst du“ (hier) Teilmengen derselben Y Antworten: X + G ≤ Y.
+  // Zeilen „keine KI-Antwort“ (z. B. keine AI Overview) haben in aller Regel leeren Text und zählen dann nirgends; trägt
+  // eine doch Text, zählt sie auf beiden Seiten gleich. Als Beispiel-Fall gezeigt werden solche Zeilen aber nie.
+  const usable = rows.filter((r) => r.analyzed && r.answer !== '');
+  const showable = (r: AnswerRow) => !r.noAiAnswer && !!r.answer.trim();
   const gapRows = usable.filter((r) => !r.mentions.some((m) => m.own) && r.mentions.some((m) => m.competitor));
   const toCase = (r: AnswerRow, names: string[], excerptName: string): FindingCase => ({
     engine: r.engine, question: r.question, competitors: names.slice(0, 3), excerpt: excerptFor(r, excerptName),
   });
-  const gapCands = gapRows
+  const gapCands = gapRows.filter(showable)
     .map((r) => ({ r, names: uniqNames(r.mentions.filter((m) => m.competitor).map((m) => m.name)) }))
     .sort((a, b) => b.names.length - a.names.length || a.r.createdAt.getTime() - b.r.createdAt.getTime() || a.r.id.localeCompare(b.r.id))
     .map(({ r, names }) => ({ engine: r.engine, question: r.question, r, names }));
   const gaps = spread(gapCands, max).map((c) => toCase(c.r, c.names, c.names[0]));
   let wins: FindingCase[] = [];
   if (!gaps.length) {
-    const winCands = usable.filter((r) => r.mentions.some((m) => m.own))
+    const winCands = usable.filter((r) => showable(r) && r.mentions.some((m) => m.own))
       .sort((a, b) => a.mentions.findIndex((m) => m.own) - b.mentions.findIndex((m) => m.own) || a.createdAt.getTime() - b.createdAt.getTime())
       .map((r) => ({ engine: r.engine, question: r.question, r }));
     wins = spread(winCands, Math.min(2, max)).map((c) => {
@@ -162,7 +167,7 @@ export function pickFindings(rows: readonly AnswerRow[], opts: { max?: number; s
       return toCase(c.r, uniqNames(c.r.mentions.filter((m) => m.competitor).map((m) => m.name)), own.name);
     });
   }
-  return { gaps, wins, gapAnswers: gapRows.length, answers: usable.length, simulated: !!opts.simulated };
+  return { gaps, wins, gapAnswers: gapRows.length, ownAnswers: usable.filter((r) => r.mentions.some((m) => m.own)).length, answers: usable.length, simulated: !!opts.simulated };
 }
 
 /** Die gemessenen Fragen (für die Warteansicht) – Reihenfolge wie gemessen. */

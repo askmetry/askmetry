@@ -11,7 +11,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "render": "tsx scripts/render.ts"
+    "render": "tsx scripts/render.ts",
+    "sample": "tsx scripts/sample.ts"
   },
   "dependencies": {
     "@askmetry/core": "workspace:*",

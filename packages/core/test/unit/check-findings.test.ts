@@ -100,3 +100,34 @@ describe('applyListOp (Fragen/Themen vor dem Kauf)', () => {
     expect(cleanEntry('1. <b>Beste</b> Kasse? https://x.de')).toBe('Beste Kasse?');
   });
 });
+
+describe('Zählbasis der Befunde (gleich der Summary: ausgewertete Antworten mit Text)', () => {
+  it('genannt + Lücken ≤ alle – auch mit „keine KI-Antwort“-Zeilen und offenen Auswertungen', () => {
+    const rows = [
+      ans('chatgpt', 'Q1', 'SumUp und Zettle.', [{ name: 'SumUp' }, { name: 'Zettle' }]),                 // Lücke
+      ans('gemini', 'Q1', 'Paylindo und SumUp.', [{ name: 'Paylindo', own: true }, { name: 'SumUp' }]),     // genannt
+      ans('gemini', 'Q2', 'Kommt drauf an.', []),                                                           // weder noch
+      ans('google_aio', 'Q2', '', [], { noAiAnswer: true }),                                                // keine KI-Antwort, kein Text → zählt nirgends
+      ans('google_aio', 'Q3', 'SumUp.', [{ name: 'SumUp' }], { noAiAnswer: true }),                         // keine KI-Antwort, aber Text → zählt wie in der Summary
+      ans('google_aio', 'Q4', 'Paylindo.', [{ name: 'Paylindo', own: true }], { noAiAnswer: true }),        // dito, als Nennung
+      ans('perplexity', 'Q4', 'SumUp.', [{ name: 'SumUp' }], { analyzed: false }),                          // noch nicht ausgewertet → zählt nicht
+    ];
+    const f = pickFindings(rows);
+    expect(f).toMatchObject({ answers: 5, ownAnswers: 2, gapAnswers: 2 });
+    expect(f.ownAnswers + f.gapAnswers).toBeLessThanOrEqual(f.answers);
+    // gezeigt wird eine „keine KI-Antwort“-Zeile trotzdem nie
+    expect(f.gaps.map((g) => g.engine)).toEqual(['chatgpt']);
+  });
+  it('gilt für beliebige Mischungen', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const rows = Array.from({ length: 36 }, (_, i) => {
+        const k = (i * 7 + seed * 13) % 6;
+        const own = k === 0 || k === 3, comp = k !== 2;
+        return ans('gemini', `Q${i}`, k === 5 ? '' : 'Antwort', [...(own ? [{ name: 'Paylindo', own: true }] : []), ...(comp ? [{ name: 'SumUp' }] : [])], { noAiAnswer: (i + seed) % 5 === 0 });
+      });
+      const f = pickFindings(rows);
+      expect(f.ownAnswers + f.gapAnswers, `seed ${seed}`).toBeLessThanOrEqual(f.answers);
+      expect(f.answers).toBe(rows.filter((r) => r.answer !== '').length);
+    }
+  });
+});
