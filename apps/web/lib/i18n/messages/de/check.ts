@@ -29,6 +29,7 @@ const check = {
       questions: 'Kundenfragen formulieren',
       chatgpt: 'ChatGPT fragen',
       gemini: 'Google Gemini fragen',
+      perplexity: 'Perplexity fragen',
       google_aio: 'Google AI Overviews prüfen',
       google_ai_mode: 'Google AI Mode prüfen',
       analyze: 'Antworten auswerten',
@@ -131,8 +132,9 @@ const check = {
     lockedText: 'Jede mit Begründung, Schritt-für-Schritt-Anleitung und fertigen Prompts – im Strategiebericht als 30-Tage-Plan.',
     lockedCta: 'Bericht ansehen',
     method: 'So ist diese Zahl entstanden',
-    methodText: (prompts: number, chatgpt: number, responses: number) =>
-      `Wir haben ${prompts} typische Kundenfragen je einmal an Gemini, Google AI Overviews und Google AI Mode gestellt, die ersten ${chatgpt} auch an ChatGPT – zusammen ${responses} Antworten. Fragen, die deinen Markennamen enthalten, messen wir hier nicht, Claude fragen wir erst im Bericht. KI-Antworten schwanken von Mal zu Mal; die Spanne zeigt, wie unsicher eine so kleine Stichprobe ist.`,
+    // engines: die KI-Suchen, die in diesem Check wirklich geantwortet haben (ältere Checks: ohne Perplexity)
+    methodText: (prompts: number, engines: string, chatgpt: number | null, responses: number) =>
+      `Wir haben ${prompts} typische Kundenfragen je einmal an ${engines} gestellt${chatgpt ? `, die ersten ${chatgpt} auch an ChatGPT` : ''} – zusammen ${responses} Antworten. Fragen, die deinen Markennamen enthalten, messen wir hier nicht, Claude fragen wir erst im Bericht. KI-Antworten schwanken von Mal zu Mal; die Spanne zeigt, wie unsicher eine so kleine Stichprobe ist.`,
   },
   /** Konkrete Befunde oben im Ergebnis */
   findings: {
@@ -151,7 +153,7 @@ const check = {
   /** Die 20 Fragen der Standortbestimmung, vor dem Kauf änderbar */
   questions: {
     title: (n: number) => `Die ${n} Fragen deiner Standortbestimmung`,
-    text: 'Diese Fragen stellen wir im Bericht je 2× an 5 KI-Suchen. Prüf sie jetzt – nach dem Kauf musst du nichts mehr einstellen.',
+    text: 'Diese Fragen stellen wir im Bericht je 2× an 6 KI-Suchen. Prüf sie jetzt – nach dem Kauf musst du nichts mehr einstellen.',
     strategyNote: (extra: number) => `Der Strategiebericht ergänzt ${extra} weitere Fragen zu deinen Themen.`,
     edited: 'Von dir angepasst.',
     showAll: (n: number) => `Alle ${n} Fragen anzeigen`,
@@ -208,8 +210,8 @@ const check = {
     recommended: 'Empfohlen',
     compactTagline: 'Der kompakte Einstieg: wo du stehst und was du tun kannst.',
     strategyTagline: 'Dein Fahrplan: die wichtigsten Maßnahmen für die nächsten 30 Tage.',
-    compactPoints: ['Alle Maßnahmen mit Schritten und fertigen Prompts', '20 Fragen, je 2× in 5 KI-Suchen', 'Bis zu 3 Wettbewerber im Vergleich', 'Quellen, die die KIs nutzen', 'PDF-Bericht per E-Mail'],
-    strategyPoints: ['30-Tage-Plan: die wichtigsten Maßnahmen Woche für Woche', 'Alle Maßnahmen mit Schritten und fertigen Prompts', '60 Fragen in Themen, je 2× in 5 KI-Suchen', 'Bis zu 5 Wettbewerber im Vergleich', 'Quellen je Thema', 'PDF-Bericht per E-Mail'],
+    compactPoints: ['Alle Maßnahmen mit Schritten und fertigen Prompts', '20 Fragen, je 2× in 6 KI-Suchen', 'Bis zu 3 Wettbewerber im Vergleich', 'Quellen, die die KIs nutzen', 'PDF-Bericht per E-Mail'],
+    strategyPoints: ['30-Tage-Plan: die wichtigsten Maßnahmen Woche für Woche', 'Alle Maßnahmen mit Schritten und fertigen Prompts', '60 Fragen in Themen, je 2× in 6 KI-Suchen', 'Bis zu 5 Wettbewerber im Vergleich', 'Quellen je Thema', 'PDF-Bericht per E-Mail'],
     listPrice: 'statt',
     betaPrice: 'Beta-Preis',
     net: 'zzgl. USt. · nur für Unternehmen',

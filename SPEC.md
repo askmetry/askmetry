@@ -95,7 +95,7 @@ Ausgabe als Aufgabenliste mit Status (offen/erledigt), damit man später sieht, 
 
 | | **A) Offizielle APIs mit Websuche** | **B) Browser-Automatisierung der Web-Oberflächen** |
 |---|---|---|
-| Beispiele | OpenAI Responses API + `web_search`, Gemini API + Google-Search-Grounding, Claude API + Web-Search-Tool, Perplexity Sonar API | Playwright steuert chatgpt.com, gemini.google.com, Google-Suche (AI Overviews / AI Mode), claude.ai, perplexity.ai |
+| Beispiele | OpenAI Responses API + `web_search`, Gemini API + Google-Search-Grounding, Claude API + Web-Search-Tool, Perplexity Agent API + `web_search` | Playwright steuert chatgpt.com, gemini.google.com, Google-Suche (AI Overviews / AI Mode), claude.ai, perplexity.ai |
 | Realitätsnähe | Mittel – API-Antworten weichen von dem ab, was Endnutzer sehen | Hoch – genau das, was Nutzer sehen |
 | Stabilität | Hoch | Niedrig – UI-Änderungen, Captchas, Logins |
 | Rechtliches | Unproblematisch | Verstößt meist gegen Nutzungsbedingungen; Captchas dürfen nicht umgangen werden |

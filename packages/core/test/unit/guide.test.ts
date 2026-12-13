@@ -44,19 +44,21 @@ describe('Kurzleitfaden GEO', () => {
     expect(text).toContain(`(${REPORT_SCOPE.compact.prompts} bzw. ${REPORT_SCOPE.strategy.prompts})`);
     expect(text).toContain(`${REPORT_SCOPE.strategy.prompts - REPORT_SCOPE.compact.prompts} weitere Fragen`);
     expect(REPORT_SCOPE.compact.repetitions).toBe(2); // „zweimal je KI-Suche“
-    expect(REPORT_SCOPE.compact.engines).toHaveLength(5); // „fünf KI-Suchen“
-    // Schnell-Check: 8 Fragen ohne Markennamen, je 1× in Gemini + beiden Google-Suchen, die Hälfte (4) auch in ChatGPT
-    expect(text).toContain(`nur ${CHECK_SCOPE.measured} Fragen ohne deinen Markennamen, jede einmal in Gemini und den beiden Google-Suchen`);
+    expect(REPORT_SCOPE.compact.engines).toHaveLength(6); // „sechs KI-Suchen“
+    expect(REPORT_SCOPE.strategy.engines).toEqual(REPORT_SCOPE.compact.engines);
+    expect(text).toContain('sechs KI-Suchen: ChatGPT, Gemini, Claude, Perplexity, Google AI Overviews und dem Google KI-Modus');
+    // Schnell-Check: 8 Fragen ohne Markennamen, je 1× in Gemini, Perplexity + beiden Google-Suchen, die Hälfte (4) auch in ChatGPT
+    expect(text).toContain(`nur ${CHECK_SCOPE.measured} Fragen ohne deinen Markennamen, jede einmal in Gemini, Perplexity und den beiden Google-Suchen`);
     expect(text).toContain(`die Hälfte davon (${CHECK_SCOPE.engineMaxPrompts.chatgpt}) auch in ChatGPT`);
     expect(CHECK_SCOPE.engineMaxPrompts.chatgpt * 2).toBe(CHECK_SCOPE.measured);
-    expect([...CHECK_SCOPE.engines].sort()).toEqual(['chatgpt', 'gemini', 'google_ai_mode', 'google_aio']);
+    expect([...CHECK_SCOPE.engines].sort()).toEqual(['chatgpt', 'gemini', 'google_ai_mode', 'google_aio', 'perplexity']);
     expect(Object.keys(CHECK_SCOPE.engineMaxPrompts)).toEqual(['chatgpt']);
     expect(CHECK_SCOPE.repetitions).toBe(1); // „einmal“, „im Schnell-Check nur einmal“
     // Wiederholungen nur im Bericht, nicht im Check
     const schw = GEO_GUIDE.de.entries.find((e) => e.id === 'schwankungen')!.answer.map((b) => (b.kind === 'p' ? b.text : '')).join(' ');
     expect(schw).toContain(`im Bericht jede Frage ${['', 'einmal', 'zweimal', 'dreimal'][REPORT_SCOPE.compact.repetitions]} je KI-Suche (im Schnell-Check nur einmal)`);
     expect(GEO_GUIDE.en.entries.find((e) => e.id === 'messung')!.answer.map((b) => (b.kind === 'p' ? b.text : '')).join(' '))
-      .toContain(`only ${CHECK_SCOPE.measured} questions without your brand name, each once in Gemini and both Google engines (AI Overviews, AI Mode), and half of them (${CHECK_SCOPE.engineMaxPrompts.chatgpt}) in ChatGPT too`);
+      .toContain(`only ${CHECK_SCOPE.measured} questions without your brand name, each once in Gemini, Perplexity and both Google engines (AI Overviews, AI Mode), and half of them (${CHECK_SCOPE.engineMaxPrompts.chatgpt}) in ChatGPT too`);
     expect(REMEASURE_REMINDER_DAYS).toBe(56); // „acht Wochen“
   });
 

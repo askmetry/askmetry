@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { domainsWithLogo } from '@askmetry/core';
+import { domainsWithLogo, engineLabels } from '@askmetry/core';
 import { CHECK_SCOPE, REPORT_SCOPE } from '@askmetry/core/hosted/config';
 import { scoreVerdict } from '@askmetry/core/present';
 import type { CheckView } from '@askmetry/core/hosted/types';
@@ -179,6 +179,9 @@ async function Teaser({ view, canceled, verified }: { view: CheckView; canceled:
   const logoDomains = ownDomain ? await domainsWithLogo([ownDomain]) : new Set<string>();
   const logo = ownDomain && logoDomains.has(ownDomain) ? `/check/${view.token}/logo/${encodeURIComponent(ownDomain)}` : null;
   const chatgptPrompts = Math.min(s.prompts, CHECK_SCOPE.engineMaxPrompts.chatgpt ?? s.prompts);
+  // Methodentext nennt nur KI-Suchen, die in diesem Check geantwortet haben (ältere Checks, Ausfall einer KI)
+  const answered = (s.engines ?? []).filter((e) => e.responses > 0).map((e) => e.engine);
+  const askedAll = answered.filter((e) => e !== 'chatgpt').map((e) => (engineLabels as Record<string, string>)[e] ?? e);
 
   return (
     <div className="space-y-10" data-testid="check-ready">
@@ -276,7 +279,7 @@ async function Teaser({ view, canceled, verified }: { view: CheckView; canceled:
 
       <section aria-labelledby="t-method" className="rounded-2xl bg-subtle/60 p-5 text-sm">
         <h2 id="t-method" className="font-medium">{c.method}</h2>
-        <p className="mt-1 text-muted">{c.methodText(s.prompts, chatgptPrompts, s.responses)}</p>
+        <p className="mt-1 text-muted">{c.methodText(s.prompts, f.list(askedAll), answered.includes('chatgpt') ? chatgptPrompts : null, s.responses)}</p>
       </section>
     </div>
   );

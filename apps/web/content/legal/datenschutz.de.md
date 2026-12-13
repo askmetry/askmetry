@@ -1,5 +1,5 @@
 <!--
-ENTWURF – Stand 05.11.2026. Nicht rechtsverbindlich geprüft; Freigabe durch Gründer/Anwalt erforderlich.
+ENTWURF – Stand 13.12.2026. Nicht rechtsverbindlich geprüft; Freigabe durch Gründer/Anwalt erforderlich.
 Interne Links (/agb, /avv, /unterauftragnehmer, /impressum, /datenschutz) sind angenommene Routen – an die echten Seiten anpassen.
 
 Prüf- bzw. Umsetzungspunkte:
@@ -22,6 +22,9 @@ Prüf- bzw. Umsetzungspunkte:
    Google (Gemini API, kostenpflichtig, mit Cloud-Billing): Vertragspartner für EWR vermutlich Google Cloud EMEA Ltd (Irland), Verarbeitung auch durch Google LLC
    (DPF-zertifiziert). Voraussetzung: kostenpflichtige Gemini-API (bei kostenlosem Kontingent nutzt Google Daten zur Produktverbesserung!). Bitte sicherstellen.
    DPAs mit allen Anbietern tatsächlich abschließen (OpenAI: DPA im Dashboard ausführen; Anthropic: in Commercial Terms enthalten; Google: Cloud DPA).
+   Perplexity (seit 13.12.2026): Vertragspartner ist Perplexity AI, Inc., San Francisco, USA (keine EU-Gesellschaft bekannt) – direkte Übermittlung in die USA.
+   NICHT recherchiert/verifiziert: DPA und SCC für API-Kunden, DPF-Status, Nichtnutzung der API-Daten zum Training, Speicherfristen, vollständige Anschrift.
+   Vor dem Livegang DPA abschließen und die Aussagen in Abschnitt 8 gegen die Perplexity-Bedingungen prüfen. An Perplexity gehen nur Fragen und das Land.
    Websuche: Die Anbieter können Suchbegriffe an eigene/fremde Suchdienste weitergeben – Details nicht recherchiert.
 6. DataForSEO: Recherche ergab DataForSEO OÜ, Tallinn, Estland (Reg.-Nr. 14502291) mit Team/Adresse auch in Charkiw, Ukraine.
    Ob Daten in der Ukraine verarbeitet werden, ist unklar (Ukraine hat keinen Angemessenheitsbeschluss). DPA anfordern und Verarbeitungsorte erfragen.
@@ -37,7 +40,7 @@ Prüf- bzw. Umsetzungspunkte:
 
 # Datenschutzerklärung
 
-Stand: 5. November 2026
+Stand: 13. Dezember 2026
 
 Diese Erklärung beschreibt, welche personenbezogenen Daten wir verarbeiten, wenn Sie askmetry.ai nutzen – den Gratis-Schnell-Check, ein Kundenkonto oder einen kostenpflichtigen Bericht.
 
@@ -147,6 +150,7 @@ Für die Messung stellen wir Fragen an KI-Dienste und lassen Antworten auswerten
 | ChatGPT-API mit Websuche | OpenAI Ireland Ltd, Dublin, Irland | USA (OpenAI-Konzern) |
 | Claude-API mit Websuche (auch für Auswertung, Profil und Maßnahmen) | Anthropic Ireland, Limited, Dublin, Irland | USA (Anthropic, PBC) |
 | Gemini-API mit Google-Suche | Google (Google Cloud EMEA Ltd, Irland, bzw. Google LLC) | USA |
+| Perplexity-API mit Websuche | Perplexity AI, Inc., San Francisco, USA | USA |
 | Google-Ergebnisseiten inkl. AI Overviews und AI Mode | DataForSEO OÜ, Tallinn, Estland | siehe [Unterauftragnehmer](/unterauftragnehmer) |
 
 Die Anbieter verarbeiten die Daten als unsere Auftragsverarbeiter und nutzen sie nach ihren Vertragsbedingungen nicht zum Training ihrer Modelle. Sie können Anfragen für eine begrenzte Zeit zur Missbrauchserkennung speichern.

@@ -21,8 +21,8 @@ export function publicUrl(): string {
 
 /** Umfang je Bericht (Fragen, Wettbewerber, Wiederholungen, KIs). */
 export const REPORT_SCOPE: Record<ReportTier, { prompts: number; competitors: number; repetitions: number; engines: string[] }> = {
-  compact: { prompts: 20, competitors: 3, repetitions: 2, engines: ['chatgpt', 'claude', 'gemini', 'google_aio', 'google_ai_mode'] },
-  strategy: { prompts: 60, competitors: 5, repetitions: 2, engines: ['chatgpt', 'claude', 'gemini', 'google_aio', 'google_ai_mode'] },
+  compact: { prompts: 20, competitors: 3, repetitions: 2, engines: ['chatgpt', 'claude', 'gemini', 'perplexity', 'google_aio', 'google_ai_mode'] },
+  strategy: { prompts: 60, competitors: 5, repetitions: 2, engines: ['chatgpt', 'claude', 'gemini', 'perplexity', 'google_aio', 'google_ai_mode'] },
 };
 
 /**
@@ -35,6 +35,7 @@ export const REPORT_MIN_PROMPTS = 5;
  * Parallele Abfragen einer Berichtsmessung. Mit dem Runner-Standard (4 / 2 je Anbieter) brauchte ein
  * Strategiebericht (damals 840 Abfragen) gut zwei Stunden. `perProvider` gilt je Anbieter, nicht je KI: google_aio und
  * google_ai_mode teilen sich DataForSEO (dort liegt der Engpass); Claude läuft als Batch und belegt keine Plätze.
+ * Perplexity drosselt seine Anfrage-Starts zusätzlich selbst (engines/perplexity.ts, ASKMETRY_PERPLEXITY_QPS).
  */
 export const REPORT_CONCURRENCY = { total: 18, perProvider: 6 };
 
@@ -48,7 +49,8 @@ export const CHECK_SCOPE = {
   generated: 20,
   measured: 8,
   competitors: 5,
-  engines: ['gemini', 'google_aio', 'google_ai_mode', 'chatgpt'],
+  // Perplexity misst wie Gemini und Google alle `measured` Fragen (nur ChatGPT ist über engineMaxPrompts gekürzt)
+  engines: ['gemini', 'perplexity', 'google_aio', 'google_ai_mode', 'chatgpt'],
   engineMaxPrompts: { chatgpt: 4 } as Record<string, number>,
   repetitions: 1,
   /** parallele Abfragen der Check-Messung (Berichte: REPORT_CONCURRENCY) */
@@ -78,7 +80,7 @@ export const TOPICS = { min: 4, max: 6, minLength: 2, maxLength: 40 };
 export const CHECK_QUESTION_RULES = { max: 20, minLength: 10, maxLength: 300, maxWithBrand: 2, editsPerHour: 120 };
 
 /** Version der AGB, der beim Kauf zugestimmt wird (bei Änderung der AGB hochzählen). */
-export const TERMS_VERSION = '2026-11-05';
+export const TERMS_VERSION = '2026-12-13';
 
 /** Tage nach einem fertigen Bericht bis zur Erinnerung an die Nachmessung. */
 export const REMEASURE_REMINDER_DAYS = 56;
@@ -158,6 +160,16 @@ export function hostedConfigProblems(c: HostedConfig = hostedConfig(), productio
     if (!c.stripe.automaticTax && !c.stripe.taxRateId) p.push('STRIPE_TAX_RATE_ID fehlt (oder STRIPE_AUTOMATIC_TAX=1)');
   }
   if (production && !c.mail.smtpUrl) p.push('SMTP_URL fehlt (Mails landen sonst nur in der Outbox)');
+  // Ohne Schlüssel scheitert jede Abfrage dieser KI sofort – Checks und Berichte würden still eine KI zu wenig liefern
+  if (production && process.env.ASKMETRY_MOCK_ENGINES !== '1') {
+    const keys: Record<string, string[]> = {
+      chatgpt: ['OPENAI_API_KEY'], claude: ['ANTHROPIC_API_KEY'], gemini: ['GEMINI_API_KEY'], perplexity: ['PERPLEXITY_API_KEY'],
+      google_aio: ['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'], google_ai_mode: ['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'],
+    };
+    const used = new Set([...CHECK_SCOPE.engines, ...REPORT_SCOPE.compact.engines, ...REPORT_SCOPE.strategy.engines]);
+    const missing = new Set([...used].flatMap((e) => keys[e] ?? []).filter((k) => !process.env[k]?.trim()));
+    for (const k of missing) p.push(`${k} fehlt (KI-Suche fällt in Checks und Berichten aus)`);
+  }
   if (production && (!c.turnstile.siteKey || !c.turnstile.secretKey)) p.push('TURNSTILE_SITE_KEY/TURNSTILE_SECRET_KEY fehlen (Bot-Schutz beim Check aus)');
   return p;
 }

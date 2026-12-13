@@ -48,10 +48,10 @@ const marketing = {
   preview: {
     badge: 'Beispiel · erfundene Marke',
     brand: 'Nordwerk',
-    measured: 'Standortbestimmung · 200 Antworten',
+    measured: 'Standortbestimmung · 240 Antworten',
     score: 'KI-Sichtbarkeit',
     verdict: 'Selten sichtbar',
-    sentence: 'In 24 von 200 Antworten genannt – Anbieter A in 124.',
+    sentence: 'In 28 von 240 Antworten genannt – Anbieter A in 149.',
     engines: 'Je KI-Suche',
     ranking: 'Wer in der KI-Suche vorne liegt',
     you: 'Du',
@@ -59,7 +59,7 @@ const marketing = {
     found: '9 Maßnahmen gefunden',
     topLabel: 'Wichtigste zuerst',
     insight: 'Eintrag auf vergleichsportal-beispiel.de anlegen – die KIs zitieren das Portal in 24 % der Antworten, Nordwerk steht dort nicht.',
-    engineNames: { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', google_aio: 'Google-Übersicht', google_ai_mode: 'Google KI-Modus' },
+    engineNames: { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', perplexity: 'Perplexity', google_aio: 'Google-Übersicht', google_ai_mode: 'Google KI-Modus' },
   },
   measure: {
     title: 'Nicht nur messen: Du bekommst Maßnahmen, die du umsetzen kannst',
@@ -99,7 +99,7 @@ const marketing = {
     steps: [
       {
         title: 'URL eingeben – der Agent prüft',
-        text: 'Ein Agent liest deine Website, erkennt Angebot und Wettbewerber, formuliert typische Kundenfragen und stellt sie ChatGPT, Gemini und Google (AI Overviews, KI-Modus). Du siehst live, welchen Punkt seiner Checkliste er gerade abarbeitet.',
+        text: 'Ein Agent liest deine Website, erkennt Angebot und Wettbewerber, formuliert typische Kundenfragen und stellt sie ChatGPT, Gemini, Perplexity und Google (AI Overviews, KI-Modus). Du siehst live, welchen Punkt seiner Checkliste er gerade abarbeitet.',
       },
       {
         title: 'Ergebnis sofort sehen',
@@ -159,7 +159,7 @@ const marketing = {
       name: 'Standortbestimmung',
       for: 'Der kleinere Einstieg: Wo stehst du, und welche Maßnahmen bringen am meisten?',
       features: [
-        '20 Kundenfragen, je 2× in 5 KI-Suchen (200 Antworten)',
+        '20 Kundenfragen, je 2× in 6 KI-Suchen (240 Antworten)',
         'Vergleich mit bis zu 3 Wettbewerbern',
         'Alle Maßnahmen mit Schritten und fertigen Prompts',
         'Die wichtigsten Quellen der KIs',
@@ -171,7 +171,7 @@ const marketing = {
       for: 'Dein kompletter Fahrplan: alle Maßnahmen nach Themen, dazu ein 30-Tage-Plan mit den wichtigsten Schritten.',
       highlight: '30-Tage-Plan: was du in welcher Woche umsetzt',
       features: [
-        '60 Kundenfragen nach Themen, je 2× in 5 KI-Suchen (600 Antworten)',
+        '60 Kundenfragen nach Themen, je 2× in 6 KI-Suchen (720 Antworten)',
         'Vergleich mit bis zu 5 Wettbewerbern',
         'Quellen je Thema: wo du vertreten sein solltest',
         'Alle Maßnahmen mit Schritten und fertigen Prompts',
@@ -202,7 +202,7 @@ const marketing = {
     points: [
       {
         title: 'Echte Antworten mit Live-Websuche',
-        text: 'ChatGPT, Claude und Gemini fragen wir über ihre offiziellen Schnittstellen mit eingeschalteter Websuche. Für Google AI Overviews und den Google KI-Modus werten wir die echte Google-Ergebnisseite aus.',
+        text: 'ChatGPT, Claude, Gemini und Perplexity fragen wir über ihre offiziellen Schnittstellen mit eingeschalteter Websuche. Für Google AI Overviews und den Google KI-Modus werten wir die echte Google-Ergebnisseite aus.',
       },
       {
         title: 'Mehrfach gefragt, Schwankung offen',
@@ -217,7 +217,7 @@ const marketing = {
         text: 'Niemand kann Nennungen in KI-Antworten garantieren. Wir empfehlen nur Maßnahmen, die ein kleines Team umsetzen kann und die durch deine Messung und aktuelle Studien gestützt sind.',
       },
     ],
-    notYet: 'Noch nicht dabei: Perplexity und Microsoft Copilot.',
+    notYet: 'Noch nicht dabei: Microsoft Copilot.',
   },
   trust: {
     title: 'Gehostet in Deutschland · Open Source',
@@ -245,7 +245,7 @@ const marketing = {
       },
       {
         q: 'Welche KIs werden gemessen?',
-        a: `Im Bericht: ChatGPT, Claude, Gemini, Google AI Overviews und der Google KI-Modus. Der Gratis-Check fragt Gemini und beide Google-Varianten zu ${CHECK_Q} Fragen und ChatGPT zu den ersten ${CHECK_Q_CHATGPT}, jeweils einmal. Perplexity und Microsoft Copilot sind noch nicht dabei.`,
+        a: `Im Bericht: ChatGPT, Claude, Gemini, Perplexity, Google AI Overviews und der Google KI-Modus. Der Gratis-Check fragt Gemini, Perplexity und beide Google-Varianten zu ${CHECK_Q} Fragen und ChatGPT zu den ersten ${CHECK_Q_CHATGPT}, jeweils einmal. Microsoft Copilot ist noch nicht dabei.`,
       },
       {
         q: 'Gibt es eine Garantie, dass ich danach genannt werde?',

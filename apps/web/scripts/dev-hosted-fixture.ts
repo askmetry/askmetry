@@ -85,11 +85,11 @@ const free = [recs.find((r) => r.type === 'technical') ?? recs.find((r) => area(
 const own = (await db.select().from(S.brand).where(eq(S.brand.workspaceId, checkWs.id))).find((b) => b.isOwn)!;
 const summary = {
   brand: { name: own.name, domain: own.domains[0] ?? 'example.com', description: own.description },
-  prompts: 10, promptsMentioned: 3, responses: 35, visibility: 4 / 35,
+  prompts: 10, promptsMentioned: 3, responses: 45, visibility: 5 / 45,
   topCompetitor: { name: 'SumUp', promptsMentioned: 8 },
   competitors: [{ name: 'SumUp', promptsMentioned: 8 }, { name: 'Zettle', promptsMentioned: 6 }, { name: 'Payone', promptsMentioned: 4 }, { name: 'myPOS', promptsMentioned: 2 }],
   topDomains: [{ domain: 'kartenleservergleich.de', count: 9 }, { domain: 'reddit.com', count: 6 }, { domain: 'sumup.com', count: 5 }],
-  engines: [{ engine: 'gemini', responses: 10, mentioned: 1 }, { engine: 'google_aio', responses: 10, mentioned: 2 }, { engine: 'google_ai_mode', responses: 10, mentioned: 1 }, { engine: 'chatgpt', responses: 5, mentioned: 0 }],
+  engines: [{ engine: 'gemini', responses: 10, mentioned: 1 }, { engine: 'perplexity', responses: 10, mentioned: 1 }, { engine: 'google_aio', responses: 10, mentioned: 2 }, { engine: 'google_ai_mode', responses: 10, mentioned: 1 }, { engine: 'chatgpt', responses: 5, mentioned: 0 }],
   recommendationCounts: counts, recommendationsTotal: recs.length, freeRecommendationIds: free,
   technical: { robotsBlocksAi: false, jsOnly: false },
 };

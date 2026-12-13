@@ -1,6 +1,6 @@
 # Askmetry
 
-**Open-source AI search visibility tracking.** Askmetry measures how visible your brand is in AI search engines – ChatGPT, Gemini, Claude, Google AI Overviews and Google AI Mode (Perplexity optional) –, which sources those AIs rely on, and where your brand is missing while competitors get mentioned. Then it tells you what to do about it.
+**Open-source AI search visibility tracking.** Askmetry measures how visible your brand is in AI search engines – ChatGPT, Gemini, Claude, Perplexity, Google AI Overviews and Google AI Mode –, which sources those AIs rely on, and where your brand is missing while competitors get mentioned. Then it tells you what to do about it.
 
 Self-hosted, multi-tenant, AGPL-3.0. You bring your own API keys and pay the providers directly – typically around $40/month for a weekly measurement of 20 questions.
 
@@ -71,6 +71,7 @@ The default engine settings are cost-optimised and were chosen in a measured cos
 | ChatGPT | gpt-5.5, search context `low`, reasoning `low`, `flex` tier | $0.065 |
 | Claude | Sonnet 5.5, effort `medium`, max. 3 searches | $0.08–0.09 |
 | Gemini | gemini-3.5-flash + Google Search grounding | $0.01 |
+| Perplexity | perplexity/sonar via the Agent API + web search | $0.006 |
 | Google AI Overviews / AI Mode | DataForSEO Live | $0.004 each |
 | Analysis of answers | Claude Haiku 5.5 | < $0.001 |
 
@@ -91,7 +92,8 @@ All configuration is done through environment variables in `.env` (see [.env.exa
 | `OPENAI_API_KEY` | – | worker | ChatGPT engine. |
 | `GEMINI_API_KEY` | – | worker | Gemini engine. |
 | `ANTHROPIC_API_KEY` | – | worker, web | Claude engine, the analysis of all answers (required for real measurements) and brand profile suggestions in the web app. |
-| `PERPLEXITY_API_KEY` | – | worker | Perplexity engine (optional). |
+| `PERPLEXITY_API_KEY` | – | worker | Perplexity engine. Not among the default engines of a new workspace – switch it on in the workspace settings. |
+| `ASKMETRY_PERPLEXITY_QPS` | `2` | worker | Maximum number of Perplexity requests started per second, across all measurements of the worker (Perplexity limits requests per second regardless of concurrency). `0` disables the throttle. |
 | `DATAFORSEO_LOGIN` / `DATAFORSEO_PASSWORD` | – | worker | Google AI Overviews and AI Mode via DataForSEO. |
 | `ASKMETRY_MOCK_ENGINES` | `0` | worker, web | `1` = replace all engines and the analysis with a free local mock. |
 | `ASKMETRY_MAX_BUDGET_USD` | `200` | worker, web | Upper limit for any workspace's monthly budget (USD). |

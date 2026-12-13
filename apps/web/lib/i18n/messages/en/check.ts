@@ -28,6 +28,7 @@ const check: typeof de = {
       questions: 'Write customer questions',
       chatgpt: 'Ask ChatGPT',
       gemini: 'Ask Google Gemini',
+      perplexity: 'Ask Perplexity',
       google_aio: 'Check Google AI Overviews',
       google_ai_mode: 'Check Google AI Mode',
       analyze: 'Analyse answers',
@@ -125,8 +126,8 @@ const check: typeof de = {
     lockedText: 'Each with the reasoning, step-by-step instructions and ready-made prompts – as a 30-day plan in the strategy report.',
     lockedCta: 'See the reports',
     method: 'How this number came about',
-    methodText: (prompts: number, chatgpt: number, responses: number) =>
-      `We asked ${prompts} typical customer questions once each in Gemini, Google AI Overviews and Google AI Mode, and the first ${chatgpt} in ChatGPT too – ${responses} answers in total. Questions that contain your brand name aren’t measured here, and Claude is only asked in the report. AI answers vary from run to run; the range shows how uncertain such a small sample is.`,
+    methodText: (prompts: number, engines: string, chatgpt: number | null, responses: number) =>
+      `We asked ${prompts} typical customer questions once each in ${engines}${chatgpt ? `, and the first ${chatgpt} in ChatGPT too` : ''} – ${responses} answers in total. Questions that contain your brand name aren’t measured here, and Claude is only asked in the report. AI answers vary from run to run; the range shows how uncertain such a small sample is.`,
   },
   findings: {
     title: 'Where you’re missing from AI answers',
@@ -143,7 +144,7 @@ const check: typeof de = {
   },
   questions: {
     title: (n: number) => `The ${n} questions in your baseline`,
-    text: 'In the report we ask each of these questions twice in 5 AI engines. Check them now – after you buy, there’s nothing left to set up.',
+    text: 'In the report we ask each of these questions twice in 6 AI engines. Check them now – after you buy, there’s nothing left to set up.',
     strategyNote: (extra: number) => `The strategy report adds ${extra} more questions on your topics.`,
     edited: 'Adjusted by you.',
     showAll: (n: number) => `Show all ${n} questions`,
@@ -199,8 +200,8 @@ const check: typeof de = {
     recommended: 'Recommended',
     compactTagline: 'The compact start: where you stand and what you can do.',
     strategyTagline: 'Your roadmap: the most important actions for the next 30 days.',
-    compactPoints: ['All actions with steps and ready-made prompts', '20 questions, 2× each in 5 AI engines', 'Up to 3 competitors compared', 'Sources the AIs use', 'PDF report by email'],
-    strategyPoints: ['30-day plan: the most important actions, week by week', 'All actions with steps and ready-made prompts', '60 questions in topics, 2× each in 5 AI engines', 'Up to 5 competitors compared', 'Sources per topic', 'PDF report by email'],
+    compactPoints: ['All actions with steps and ready-made prompts', '20 questions, 2× each in 6 AI engines', 'Up to 3 competitors compared', 'Sources the AIs use', 'PDF report by email'],
+    strategyPoints: ['30-day plan: the most important actions, week by week', 'All actions with steps and ready-made prompts', '60 questions in topics, 2× each in 6 AI engines', 'Up to 5 competitors compared', 'Sources per topic', 'PDF report by email'],
     listPrice: 'instead of',
     betaPrice: 'Beta price',
     net: 'plus VAT · businesses only',

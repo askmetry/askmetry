@@ -37,7 +37,7 @@ const sources = {
   topHint: 'Zählt, in wie vielen Antworten eine Website als Quelle vorkommt. Nennt eine KI-Suche keine Quellen im Text (z. B. Claude), zählen die Seiten, die sie gelesen hat.',
   morePages: (n: number) => `+ ${n} weitere Seiten`,
   readTitle: 'Von KI gelesen, aber nicht zitiert',
-  readSub: 'Die KI hat die Seite geöffnet, nennt sie aber nicht als Quelle. Nur ChatGPT liefert diese Daten.',
+  readSub: 'Die KI hat die Seite geöffnet, nennt sie aber nicht als Quelle. Nur ChatGPT und Perplexity liefern diese Daten.',
   readNone: 'In dieser Auswahl gibt es keine gelesenen, aber nicht zitierten Seiten.',
   community: 'Community-Plattformen',
   communityNote: '– hier mitzudiskutieren wirkt',

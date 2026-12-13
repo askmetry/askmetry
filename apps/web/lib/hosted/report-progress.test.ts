@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { ReportView } from '@askmetry/core/hosted/types';
 import { progressSteps, reportEta, roundEta } from './report-progress';
 
-const ENGINES = ['chatgpt', 'claude', 'gemini', 'google_aio', 'google_ai_mode'];
+const ENGINES = ['chatgpt', 'claude', 'gemini', 'perplexity', 'google_aio', 'google_ai_mode'];
 type P = NonNullable<ReportView['progress']>;
 const eng = (engine: string, closed: number, o: Partial<P['engines'][number]> = {}) =>
   ({ engine, total: 40, answered: closed, failed: 0, inBatch: 0, batch: false, ...o });
 const view = (progress: Partial<P> | null, extra: Partial<ReportView> = {}) => ({
   status: 'measuring' as const, tier: 'compact' as const, promptsPreparing: false,
-  progress: progress ? { done: 0, total: 200, phase: 'collecting', engines: [], etaMinutes: null, onlyBatchLeft: false, batchOpen: false, ...progress } as P : null,
+  progress: progress ? { done: 0, total: 240, phase: 'collecting', engines: [], etaMinutes: null, onlyBatchLeft: false, batchOpen: false, ...progress } as P : null,
   ...extra,
 });
 const states = (steps: ReturnType<typeof progressSteps>) => Object.fromEntries(steps.map((s) => [s.engine ?? s.key, s.state]));

@@ -38,7 +38,7 @@ const sources: typeof de = {
   topHint: 'Counts how many answers use a website as a source. If an AI engine doesn’t cite sources in the text (e.g. Claude), the pages it read count.',
   morePages: (n: number) => `+ ${n} more pages`,
   readTitle: 'Read by AI, but not cited',
-  readSub: 'The AI opened the page but doesn’t list it as a source. Only ChatGPT provides this data.',
+  readSub: 'The AI opened the page but doesn’t list it as a source. Only ChatGPT and Perplexity provide this data.',
   readNone: 'There are no pages in this selection that were read but not cited.',
   community: 'Community platforms',
   communityNote: '– joining the conversation here pays off',

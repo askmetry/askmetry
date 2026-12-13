@@ -193,14 +193,14 @@ const de: Draft = {
       id: 'messung',
       question: 'Wie misst Askmetry?',
       answer: [
-        p('Askmetry stellt jede Frage fünf KI-Suchen: ChatGPT, Gemini, Claude, Google AI Overviews und dem Google KI-Modus – jeweils mit Websuche, über die offiziellen Schnittstellen bzw. für Google über einen Datendienst. Im Bericht läuft jede Frage zweimal je KI-Suche. Der kostenlose Schnell-Check misst nur 8 Fragen ohne deinen Markennamen, jede einmal in Gemini und den beiden Google-Suchen (AI Overviews, KI-Modus), die Hälfte davon (4) auch in ChatGPT; er ist ein erster Eindruck, kein belastbares Ergebnis.'),
+        p('Askmetry stellt jede Frage sechs KI-Suchen: ChatGPT, Gemini, Claude, Perplexity, Google AI Overviews und dem Google KI-Modus – jeweils mit Websuche, über die offiziellen Schnittstellen bzw. für Google über einen Datendienst. Im Bericht läuft jede Frage zweimal je KI-Suche. Der kostenlose Schnell-Check misst nur 8 Fragen ohne deinen Markennamen, jede einmal in Gemini, Perplexity und den beiden Google-Suchen (AI Overviews, KI-Modus), die Hälfte davon (4) auch in ChatGPT; er ist ein erster Eindruck, kein belastbares Ergebnis.'),
         p('In jeder Antwort erkennt Askmetry, welche Marken genannt und empfohlen werden und welche Seiten die KI als Quelle nutzt. Die KI-Sichtbarkeit (0–100) ist der Anteil der Antworten, in denen deine Marke vorkommt.'),
         p('Die Schnittstellen verhalten sich ähnlich, aber nicht genauso wie die Apps: Dort spielen Anmeldung, Verlauf und Standort der Nutzer mit hinein.'),
       ],
       hostedOnly: true,
       selfHosted: {
         answer: [
-          p('Askmetry stellt jede Frage den KI-Suchen, die in deinem Workspace aktiv sind – ChatGPT, Gemini, Claude, Google AI Overviews und Google KI-Modus, optional Perplexity –, jeweils mit Websuche, über die offiziellen Schnittstellen bzw. für Google über einen Datendienst. Wie oft jede Frage je KI-Suche läuft, legst du in den Einstellungen über die Wiederholungen fest.'),
+          p('Askmetry stellt jede Frage den KI-Suchen, die in deinem Workspace aktiv sind – ChatGPT, Gemini, Claude, Perplexity, Google AI Overviews und Google KI-Modus, je nachdem, für welche ein API-Schlüssel hinterlegt ist –, jeweils mit Websuche, über die offiziellen Schnittstellen bzw. für Google über einen Datendienst. Wie oft jede Frage je KI-Suche läuft, legst du in den Einstellungen über die Wiederholungen fest.'),
           p('In jeder Antwort erkennt Askmetry, welche Marken genannt und empfohlen werden und welche Seiten die KI als Quelle nutzt. Die KI-Sichtbarkeit (0–100) ist der Anteil der Antworten, in denen deine Marke vorkommt.'),
           p('Die Schnittstellen verhalten sich ähnlich, aber nicht genauso wie die Apps: Dort spielen Anmeldung, Verlauf und Standort der Nutzer mit hinein.'),
         ],
@@ -355,14 +355,14 @@ const en: Draft = {
       id: 'messung',
       question: 'How does Askmetry measure?',
       answer: [
-        p('Askmetry asks every question to five AI engines: ChatGPT, Gemini, Claude, Google AI Overviews and Google AI Mode – each with web search, via the official APIs or, for Google, a data provider. In a report, every question runs twice per engine. The free quick check measures only 8 questions without your brand name, each once in Gemini and both Google engines (AI Overviews, AI Mode), and half of them (4) in ChatGPT too; it gives a first impression, not a reliable result.'),
+        p('Askmetry asks every question to six AI engines: ChatGPT, Gemini, Claude, Perplexity, Google AI Overviews and Google AI Mode – each with web search, via the official APIs or, for Google, a data provider. In a report, every question runs twice per engine. The free quick check measures only 8 questions without your brand name, each once in Gemini, Perplexity and both Google engines (AI Overviews, AI Mode), and half of them (4) in ChatGPT too; it gives a first impression, not a reliable result.'),
         p('In every answer, Askmetry detects which brands are mentioned and recommended and which pages the AI uses as sources. AI visibility (0–100) is the share of answers that mention your brand.'),
         p('The APIs behave similarly to the apps, but not identically: in the apps, the user’s login, history and location also play a part.'),
       ],
       hostedOnly: true,
       selfHosted: {
         answer: [
-          p('Askmetry asks every question to the AI engines enabled in your workspace – ChatGPT, Gemini, Claude, Google AI Overviews and Google AI Mode, optionally Perplexity –, each with web search, via the official APIs or, for Google, a data provider. How often each question runs per engine is up to you: set the repetitions in the settings.'),
+          p('Askmetry asks every question to the AI engines enabled in your workspace – ChatGPT, Gemini, Claude, Perplexity, Google AI Overviews and Google AI Mode, depending on which ones have an API key configured –, each with web search, via the official APIs or, for Google, a data provider. How often each question runs per engine is up to you: set the repetitions in the settings.'),
           p('In every answer, Askmetry detects which brands are mentioned and recommended and which pages the AI uses as sources. AI visibility (0–100) is the share of answers that mention your brand.'),
           p('The APIs behave similarly to the apps, but not identically: in the apps, the user’s login, history and location also play a part.'),
         ],

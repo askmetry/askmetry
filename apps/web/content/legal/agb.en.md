@@ -1,11 +1,11 @@
 <!--
-ENTWURF / DRAFT – AGB-Fassung 2026-11-05 (TERMS_VERSION). Gekürzte englische Übersetzung von agb.de.md; Freigabe durch Gründer/Anwalt erforderlich.
+ENTWURF / DRAFT – AGB-Fassung 2026-12-13 (TERMS_VERSION). Gekürzte englische Übersetzung von agb.de.md; Freigabe durch Gründer/Anwalt erforderlich.
 Alle Entscheidungs- und Prüfpunkte siehe agb.de.md. Beide Fassungen synchron halten; maßgeblich ist die deutsche Fassung.
 -->
 
 # Terms and Conditions
 
-Last updated: 5 November 2026 · Version 2026-11-05
+Last updated: 13 December 2026 · Version 2026-12-13
 
 *This is a shortened translation for convenience. Only the German version is legally binding.*
 
@@ -18,7 +18,7 @@ Last updated: 5 November 2026 · Version 2026-11-05
 
 ## 2. What Askmetry measures
 
-We read public pages of the given website, use AI to derive the brand profile, competitors and typical customer questions, put these questions to AI services (e.g. ChatGPT, Claude, Gemini, Google AI Overviews, Google AI Mode) and evaluate whether and how the brand is mentioned, compared with competitors, and which sources are cited. From this we derive recommended actions.
+We read public pages of the given website, use AI to derive the brand profile, competitors and typical customer questions, put these questions to AI services (e.g. ChatGPT, Claude, Gemini, Perplexity, Google AI Overviews, Google AI Mode) and evaluate whether and how the brand is mentioned, compared with competitors, and which sources are cited. From this we derive recommended actions.
 
 ## 3. Free quick check
 
@@ -27,8 +27,8 @@ Free of charge; scope as described on the website (currently brand profile, up t
 ## 4. Paid reports
 
 1. Current offers (the description on the website at the time of order prevails):
-   - **Baseline report** ("Standortbestimmung"): 20 questions, 2 runs on each of 5 AI services, up to 3 competitors, cited sources, actions with steps and text suggestions, PDF by email.
-   - **Strategy report** ("Strategiebericht"): 60 questions in topics, 2 runs on each of 5 AI services, up to 5 competitors, sources per topic, 30-day plan, PDF by email.
+   - **Baseline report** ("Standortbestimmung"): 20 questions, 2 runs on each of 6 AI services, up to 3 competitors, cited sources, actions with steps and text suggestions, PDF by email.
+   - **Strategy report** ("Strategiebericht"): 60 questions in topics, 2 runs on each of 6 AI services, up to 5 competitors, sources per topic, 30-day plan, PDF by email.
    - **Re-measurement** ("Nachmessung"): same questions and settings as a previous report, before/after comparison, PDF by email.
 2. **One-off purchase, no subscription.** Re-measurements are bought separately.
 3. After payment the Customer reviews the proposed questions and competitors and starts the measurement, within **6 months** of payment; afterwards we may run it with the proposed questions after an email reminder.
