@@ -136,7 +136,8 @@ async function Waiting({ view, verified, verifyError }: { view: CheckView; verif
         <h1 id="agent-title" className="mt-2 text-[1.5rem] font-semibold leading-tight tracking-tight">{finishing ? c.agent.titleDone : c.agent.title}</h1>
         <p className="mt-1.5 text-[15px] text-muted">{view.status === 'queued' && !view.progress.engines.length ? c.agent.queued : c.agent.text}</p>
         <div className="mt-5" aria-live="polite"><AgentChecklist view={view} /></div>
-        <p className="mt-4 text-[13px] text-muted">{c.agent.refresh}</p>
+        {/* in jedem Wartezustand sichtbar (auch in der Warteschlange und mit bestätigter Adresse) */}
+        <p className="mt-4 text-[13px] text-muted" data-testid="check-refresh-note">{c.agent.refresh}</p>
       </section>
 
       <LiveFeed view={view} />
@@ -284,7 +285,7 @@ async function Teaser({ view, canceled, verified, verifyError }: { view: CheckVi
 
       <LockedPreview preview={preview} topCompetitor={top?.name ?? null} token={view.token} fromPrice={fromPrice} />
 
-      <BuyOptions checkToken={view.token} recommended={copy.recommended} />
+      <BuyOptions checkToken={view.token} recommended={copy.recommended} caveat={c.caveat(REPORT_SCOPE.compact.repetitions)} />
 
       {/* Rückholung hinter den Kaufoptionen (unterbricht den Kaufpfad nicht): Link schicken lassen (Double-Opt-in) oder kopieren.
           Nur solange der Check eine Adresse annimmt (einige Tage nach dem Fertigwerden, ohne bestätigte Adresse). */}
@@ -322,13 +323,17 @@ async function Teaser({ view, canceled, verified, verifyError }: { view: CheckVi
         </details>
       )}
 
-      <section aria-labelledby="t-method" className="rounded-2xl bg-subtle/60 p-5 text-sm">
-        <h2 id="t-method" className="font-medium">{c.method}</h2>
-        <p className="mt-1 text-muted" data-testid="teaser-method">
-          {c.methodText(s.prompts, f.list(askedAll), answered.includes('chatgpt') ? chatgptPrompts : null, s.responses)}{' '}
-          {c.caveat(REPORT_SCOPE.compact.repetitions)}
+      {/* Methode: für das Vertrauen nötig, für die Entscheidung nicht – eingeklappt, per Tastatur bedienbar (<details>) */}
+      <details className="group rounded-2xl bg-subtle/60 text-sm" data-testid="check-method">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl p-5 text-[15px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent sm:px-6 [&::-webkit-details-marker]:hidden" data-testid="check-method-toggle">
+          <span>{c.method}</span>
+          <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"><path d="M6 9l6 6 6-6" /></svg>
+        </summary>
+        {/* der Hinweis, dass der Berichtswert abweichen kann, steht offen unter den Kaufkarten (BuyOptions `caveat`) */}
+        <p className="px-5 pb-5 text-muted sm:px-6" data-testid="teaser-method">
+          {c.methodText(s.prompts, f.list(askedAll), answered.includes('chatgpt') ? chatgptPrompts : null, s.responses)}
         </p>
-      </section>
+      </details>
 
       <StickyBuyBar token={view.token} headId="teaser-head" buyId="kaufen" label={t.check.bar.label}
         text={s.recommendationsTotal > 0 ? t.check.bar.text(s.recommendationsTotal, brandName) : t.check.bar.textNone(brandName)}

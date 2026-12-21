@@ -56,7 +56,7 @@ const reports = {
     },
     start: 'Messung starten',
     starting: 'Wird gestartet …',
-    startHint: 'Die Messung dauert meist unter einer Stunde. Wir schicken dir eine Mail, sobald der Bericht fertig ist.',
+    startHint: 'Der Bericht kommt per E-Mail. Meist in unter einer Stunde, spätestens nach 24 Stunden.',
     confirm: 'Messung jetzt starten? Fragen und Wettbewerber lassen sich danach für diesen Bericht nicht mehr ändern.',
   },
   measuring: {
@@ -66,7 +66,7 @@ const reports = {
     etaMinutes: (n: number) => (n === 1 ? 'voraussichtlich in ca. einer Minute' : `voraussichtlich in ca. ${n} Minuten`),
     etaHours: (n: number) => (n === 1 ? 'voraussichtlich in ca. einer Stunde' : `voraussichtlich in ca. ${n} Stunden`),
     etaSoon: 'voraussichtlich in wenigen Minuten',
-    etaUnknown: 'Meist dauert es unter einer Stunde.',
+    etaUnknown: 'Meist in unter einer Stunde, spätestens nach 24 Stunden.',
     etaBatch: 'Claude läuft als Sammelauftrag bei Anthropic und kann länger brauchen.',
     onlyClaude: 'Es fehlt nur noch Claude. Anthropic liefert diese Antworten gesammelt – meist innerhalb einer Stunde, spätestens nach 24 Stunden.',
     listLabel: 'Fortschritt der Messung',

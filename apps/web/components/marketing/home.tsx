@@ -17,7 +17,7 @@ function Section({ id, title, sub, children, className = '' }: { id?: string; ti
     <section id={id} aria-labelledby={hid} className={`scroll-mt-20 py-10 ${className}`}>
       <div className="mx-auto max-w-[1120px] px-4 sm:px-6">
         <div className="max-w-2xl">
-          <h2 id={hid} className="text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-[2.125rem]">{title}</h2>
+          <h2 id={hid} className="text-[1.75rem] font-semibold leading-tight tracking-tight text-balance sm:text-[2.125rem]">{title}</h2>
           {sub && <p className="mt-3 text-lg text-muted">{sub}</p>}
         </div>
         <div className="mt-7 sm:mt-8">{children}</div>
@@ -76,10 +76,11 @@ export async function MarketingHome({ signedIn }: { signedIn: boolean }) {
               <h1 id="hero-titel" className="mt-3 text-[2.25rem] font-semibold leading-[1.08] tracking-[-0.025em] text-balance sm:text-[3.25rem]">{t.hero.title}</h1>
               <p className="mt-5 max-w-xl text-lg text-muted text-pretty">{t.hero.sub}</p>
               <div className="mt-8 max-w-xl"><CheckForm id="url-hero" /></div>
-              <p className="mt-6 text-[15px] font-medium">{t.hero.priceLine(from)}</p>
-              <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted">
+              {/* direkt unter dem Feld: drei Stichpunkte statt eines Hinweistexts, dann der Preis */}
+              <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted">
                 {t.hero.points.map((p) => <li key={p} className="flex items-center gap-1.5"><Check />{p}</li>)}
               </ul>
+              <p className="mt-4 text-[15px] font-medium">{t.hero.priceLine(from)}</p>
             </div>
             <div className="lg:pl-4"><OverviewPreview t={t} pct={pct} /></div>
           </div>
@@ -105,14 +106,13 @@ export async function MarketingHome({ signedIn }: { signedIn: boolean }) {
           </div>
           <div id="bericht" className="mt-8 scroll-mt-20 border-t border-border pt-7">
             <h3 className="text-xl font-semibold tracking-tight">{t.measure.reportTitle}</h3>
-            <p className="mt-1 max-w-2xl text-muted">{t.measure.reportSub}</p>
-            <ul className="mt-6 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-5 grid gap-x-10 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
               {t.get.items.map((it) => (
                 <li key={it.title} className="flex gap-3">
                   <Check className="text-accent" />
                   <div>
                     <p className="font-semibold">{it.title}</p>
-                    <p className="mt-1 text-[15px] text-muted">{it.text}</p>
+                    <p className="mt-0.5 text-[15px] text-muted">{it.text}</p>
                   </div>
                 </li>
               ))}
@@ -121,7 +121,7 @@ export async function MarketingHome({ signedIn }: { signedIn: boolean }) {
         </Section>
 
         {/* So funktioniert's */}
-        <Section id="so-gehts" title={t.how.title} sub={t.how.sub}>
+        <Section id="so-gehts" title={t.how.title}>
           <ol className="grid gap-5 md:grid-cols-3">
             {t.how.steps.map((s, i) => (
               <li key={s.title} className="flex flex-col rounded-3xl bg-card p-6 shadow-card">
@@ -311,7 +311,7 @@ export async function MarketingHome({ signedIn }: { signedIn: boolean }) {
             <div className="mx-auto max-w-2xl rounded-[2rem] bg-card px-5 py-8 text-center shadow-card sm:px-12 sm:py-10">
               <h2 id="start-titel" className="text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-[2.125rem]">{t.final.title}</h2>
               <p className="mt-3 text-lg text-muted">{t.final.sub}</p>
-              <div className="mt-8 text-left"><CheckForm id="url-final" size="md" tone="onCard" hint={false} /></div>
+              <div className="mt-8 text-left"><CheckForm id="url-final" size="md" tone="onCard" /></div>
               <p className="mt-5 text-sm text-muted">{t.hero.priceLine(from)}</p>
             </div>
           </div>

@@ -13,7 +13,7 @@ const Lock = () => (
 
 /**
  * Gesperrte Berichtsvorschau: fünf Zeilen mit Schloss, die sagen, was der Bericht enthält – mit Zahlen aus dem Check
- * (Anzahl Maßnahmen je Bereich) und aus dem Berichtsumfang (Wettbewerber und Antworten je Bericht, jeweils „bis zu“),
+ * (Anzahl Maßnahmen je Bereich) und aus dem Berichtsumfang (Antworten je Bericht, jeweils „bis zu“; die Zahl der Wettbewerber steht an den Kaufkarten),
  * darunter drei Seiten des Beispielberichts (erfundene Marke). Gesperrte Inhalte selbst (Titel und Texte
  * der Maßnahmen, Ranglistenwerte, Quellen) kommen hier nie an: Die Komponente bekommt nur `LockedPreview` und den Namen
  * des meistgenannten Wettbewerbers, der in den Befunden ohnehin steht. Die Mini-Rangliste ist ein festes Schema.
@@ -24,7 +24,7 @@ export async function LockedPreview({ preview, topCompetitor, token, fromPrice }
   const areas = preview.more?.areas.map((a) => `${a.n} ${catText(AREA_CATEGORY[a.area], locale).label}`).join(' · ');
   const rows: { key: string; strong: string; rest: string; extra?: ReactNode }[] = [
     ...(preview.more ? [{ key: 'more', strong: p.more(preview.more.total), rest: areas || p.moreRest }] : []),
-    { key: 'competitors', strong: p.competitors, rest: p.competitorsRest(preview.competitors.compact, preview.competitors.strategy), extra: <RankingSchema top={topCompetitor} you={p.schemaYou} label={p.schemaLabel} caption={p.schemaCaption} /> },
+    { key: 'competitors', strong: p.competitors, rest: p.competitorsRest, extra: <RankingSchema top={topCompetitor} you={p.schemaYou} label={p.schemaLabel} caption={p.schemaCaption} /> },
     { key: 'sources', strong: p.sources, rest: p.sourcesRest },
     { key: 'answers', strong: p.answers, rest: p.answersRest(preview.answers.compact, preview.answers.strategy) },
     { key: 'plan', strong: p.plan, rest: p.planRest },
@@ -32,15 +32,17 @@ export async function LockedPreview({ preview, topCompetitor, token, fromPrice }
   return (
     <section aria-labelledby="t-preview" className="rounded-2xl bg-card p-5 shadow-card sm:p-6" data-testid="teaser-locked">
       <h2 id="t-preview" className="text-[1.375rem] font-semibold tracking-tight">{p.title}</h2>
-      <p className="mt-1 text-[15px] text-muted">{p.sub}</p>
-      <ul className="mt-4 divide-y divide-border/70">
+      <ul className="mt-3 divide-y divide-border/70">
         {rows.map((r) => (
           <li key={r.key} className="py-3.5" data-preview-row={r.key}>
             <div className="flex gap-3">
               <Lock />
+              {/* Titel und Zusatz getrennt: die fetten Zeilen lassen sich allein überfliegen */}
               <p className="min-w-0 text-[15px] [overflow-wrap:anywhere]">
                 <span className="sr-only">{p.locked}: </span>
-                <strong className="font-semibold">{r.strong}</strong> – {r.rest}
+                <strong className="font-semibold">{r.strong}</strong>
+                <span className="sr-only"> – </span>
+                <span className="block text-sm text-muted sm:ml-2 sm:inline">{r.rest}</span>
               </p>
             </div>
             {r.extra}
